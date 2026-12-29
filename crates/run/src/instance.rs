@@ -49,7 +49,7 @@ impl Application {
     #[allow(clippy::needless_pass_by_value, reason = "the bus gives it so")]
     fn activate_action(
         &self,
-        _name: String,
+        #[allow(unused_variables, reason = "an app has one action: open")] name: String,
         parameter: Vec<OwnedValue>,
         platform: HashMap<String, OwnedValue>,
     ) {

@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 use bek_surface::Waker;
 use gstreamer as gst;
 use gstreamer_app::{AppSink, AppSinkCallbacks};
-use gstreamer_video::prelude::*;
 use gstreamer_video::{VideoFormat, VideoFrameRef, VideoInfo};
 
 /// A picture: its size, and its pixels, RGBA.

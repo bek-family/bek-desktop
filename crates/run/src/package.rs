@@ -83,8 +83,8 @@ fn open(path: &Path, whose: Whose) -> Result<Package, PackageError> {
 pub fn is_made_wide(component: &[u8]) -> bool {
     let files = package::resources::of_component(component).unwrap_or_default();
     files.iter().any(|(path, text)| {
-        let is_look = path.starts_with("ui/") && path.ends_with(".css");
-        is_look && page::desktop::is_made_wide(text)
+        let is_sheet = Path::new(path).extension().is_some_and(|kind| kind == "css");
+        path.starts_with("ui/") && is_sheet && page::desktop::is_made_wide(text)
     })
 }
 

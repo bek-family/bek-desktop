@@ -108,7 +108,9 @@ impl Reach {
         }
         let alarms = app.take_alarm_requests();
         if !alarms.is_empty() {
-            alarms.iter().for_each(|alarm| self.alarm(alarm));
+            for alarm in &alarms {
+                self.alarm(alarm);
+            }
             self.tell_alarm(app);
             app.refresh();
         }
@@ -151,7 +153,7 @@ impl Reach {
                 let (app, title, text) = (&*self.id, &*title, &*text);
                 let replaces = shown.notices.get(&id).map_or(0, |(server, _)| *server);
                 let opens_with = opens.as_deref();
-                let posted = notices::Notice {
+                let wanted = notices::Notice {
                     app,
                     title,
                     text,
@@ -159,7 +161,7 @@ impl Reach {
                     urgent: false,
                     opens: opens_with,
                 };
-                match poster.post(posted) {
+                match poster.post(wanted) {
                     Ok(server) => _ = shown.notices.insert(id, (server, opens)),
                     Err(error) => log::warn!("no notification: {error}"),
                 }

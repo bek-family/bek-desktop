@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use accesskit::{
     Action, ActionHandler, ActionRequest, ActivationHandler, DeactivationHandler, Node, NodeId,
-    Rect as Box2, Role as Kind, Toggled, Tree, TreeId, TreeUpdate,
+    Rect as Box2, Role as Kind, Toggled, TreeId, TreeInfo, TreeUpdate,
 };
 use accesskit_unix::Adapter;
 use page::Viewport;
@@ -89,6 +89,7 @@ impl Reader {
     }
 
     /// Whether a screen reader asked for the page and has none of it yet.
+    #[must_use]
     pub fn wants(&self) -> bool {
         self.asked.wanted.swap(false, Ordering::Relaxed)
     }
@@ -122,7 +123,7 @@ fn tree(title: &str, document: &Document, viewport: Viewport) -> TreeUpdate {
     nodes.extend(things.iter().map(|thing| node(document, viewport, thing)));
     let focus = document.focused.map(|id| NodeId(id.into()));
     let focus = focus.filter(|focus| nodes.iter().any(|(id, _)| id == focus)).unwrap_or(WINDOW);
-    TreeUpdate { nodes, tree: Some(Tree::new(WINDOW)), tree_id: TreeId::ROOT, focus }
+    TreeUpdate { nodes, tree: Some(TreeInfo::new(WINDOW)), tree_id: TreeId::ROOT, focus }
 }
 
 fn node(document: &Document, viewport: Viewport, thing: &Thing) -> (NodeId, Node) {

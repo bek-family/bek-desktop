@@ -148,7 +148,7 @@ impl Voices {
     }
 
     fn hear(&self) -> Option<()> {
-        let heard = self.hears.by_name("heard")?.downcast::<AppSink>().ok()?;
+        let microphone = self.hears.by_name("heard")?.downcast::<AppSink>().ok()?;
         let voice = self.of.clone();
         let hears = AppSinkCallbacks::builder().new_sample(move |sink| {
             let sample = sink.pull_sample().map_err(|_| gst::FlowError::Eos)?;
@@ -159,7 +159,7 @@ impl Voices {
             }
             Ok(gst::FlowSuccess::Ok)
         });
-        heard.set_callbacks(hears.build());
+        microphone.set_callbacks(hears.build());
         Some(())
     }
 

@@ -116,7 +116,7 @@ impl Window {
         (loops, mut wayland): (Loop, Wayland),
         package: Package,
         (post, inbox): (Post, Receiver<Message>),
-        instance: Option<Instance>,
+        instance: Option<&Instance>,
     ) -> Self {
         let name = &package.manifest.name;
         let preferences = Preferences::read();
@@ -131,7 +131,7 @@ impl Window {
             least: LEAST,
             maximized,
         });
-        let reach = Reach::new(name, instance.as_ref(), &post);
+        let reach = Reach::new(name, instance, &post);
         let title = package.manifest.title(language).to_owned();
         Self {
             made_wide: is_made_wide(&package.component),

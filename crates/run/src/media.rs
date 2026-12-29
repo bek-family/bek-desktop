@@ -10,15 +10,16 @@ mod filming;
 mod frames;
 mod making;
 mod microphone;
+mod player;
 mod song;
 
-use std::path::PathBuf;
 use std::time::Instant;
 
 use apphost::{App, Cameras, Film, FilmAsk, OpenFilm};
 use bek_protocol::Sense;
 use bek_surface::Waker;
 use gstreamer as gst;
+use zbus::blocking::Connection;
 
 use crate::inbox::Post;
 
@@ -34,6 +35,7 @@ pub struct Media {
     microphone: microphone::Microphone,
     camera: camera::Camera,
     call: call::Call,
+    on_bus: player::OnBus,
 }
 
 impl Media {
@@ -49,6 +51,7 @@ impl Media {
             microphone: microphone::Microphone::default(),
             camera: camera::Camera::default(),
             call: call::Call::default(),
+            on_bus: player::OnBus::default(),
             post,
         }
     }
@@ -121,9 +124,10 @@ impl Media {
         app.refresh();
     }
 
-    /// What plays, for the keyboard's buttons and the shell to know.
-    pub fn song(&self) -> Option<(PathBuf, bool)> {
-        self.song.file().map(|file| (file, self.song.plays()))
+    /// What plays told to who has the keyboard's buttons; `app` is the
+    /// app's name on the bus, and its title.
+    pub fn tell_bus(&mut self, bus: Option<&Connection>, app: (&str, &str)) {
+        self.on_bus.tell(self.song.now(), bus, app, &self.post);
     }
 }
 

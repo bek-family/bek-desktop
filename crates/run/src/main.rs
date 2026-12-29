@@ -58,5 +58,5 @@ fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
             None
         }
     };
-    window::Window::open((loops, wayland), package, (post, inbox), instance).run(options)
+    window::Window::open((loops, wayland), package, (post, inbox), instance.as_ref()).run(options)
 }

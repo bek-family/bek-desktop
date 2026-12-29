@@ -429,7 +429,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 [[package]]
 name = "bek-apphost"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "bek-moving",
  "bek-package",
@@ -472,7 +472,7 @@ dependencies = [
 [[package]]
 name = "bek-moving"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "gif",
  "image-webp",
@@ -484,7 +484,7 @@ dependencies = [
 [[package]]
 name = "bek-package"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "bek-manifest",
  "ed25519-dalek",
@@ -497,7 +497,7 @@ dependencies = [
 [[package]]
 name = "bek-page"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "bek-dom",
  "bek-render",
@@ -518,7 +518,7 @@ dependencies = [
 [[package]]
 name = "bek-render"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "cosmic-text",
  "rayon",
@@ -530,7 +530,7 @@ dependencies = [
 [[package]]
 name = "bek-rtc"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "if-addrs",
  "mio",
@@ -570,7 +570,7 @@ dependencies = [
 [[package]]
 name = "bek-sdk"
 version = "0.1.0"
-source = "git+https://github.com/bek-family/bek-sdk?rev=2eedf697d97bf4265695e3b1ee0114948e8c677d#2eedf697d97bf4265695e3b1ee0114948e8c677d"
+source = "git+https://github.com/bek-family/bek-sdk?rev=5afe4ed2888363cde01ed4ffa496327913d20c83#5afe4ed2888363cde01ed4ffa496327913d20c83"
 dependencies = [
  "unicode-segmentation",
  "wit-bindgen 0.60.0",

@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use apphost::{Offer, PickAsk, Picked};
-use bek_protocol::bus::Shared;
+use bek_protocol::bus::{Shared, app_id};
 use bek_protocol::{Preferences, Sense};
 use bek_services::aside;
 use bek_services::portal::{self, Dialog};
 use bek_surface::Content;
-use bek_surface::words::t;
+use bek_surface::words::{language_of, t};
 
 use super::events::SECRET_STAYS;
 use super::{Running, Window};
@@ -36,6 +36,8 @@ impl Window {
         let (name, preferences) = (&self.package.manifest.name, &self.preferences);
         let leave = |sense: Sense| preferences.allows(name, sense);
         let asks = self.media.answer(app, &leave);
+        let title = self.package.manifest.title(language_of(&preferences.locale()));
+        self.media.tell_bus(self.reach.connection.as_ref(), (&app_id(name), title));
         self.hand_out();
         if let Some(sense) = asks.filter(|_| self.cover.is_none()) {
             self.cover_with(Why::Asks(sense));
@@ -57,7 +59,9 @@ impl Window {
             self.secret_until = copied.secret.then(|| Instant::now() + SECRET_STAYS);
             self.wayland.copy(Content { secret: copied.secret, ..Content::text(copied.text) });
         }
-        picks.into_iter().for_each(|ask| self.pick(ask));
+        for ask in picks {
+            self.pick(ask);
+        }
         if let Some(offer) = shared {
             self.share(offer);
         }
@@ -159,7 +163,7 @@ impl Window {
         match self.preferences.allows(&manifest.name, Sense::Location) {
             None if self.cover.is_none() => self.cover_with(Why::Asks(Sense::Location)),
             Some(true) => {
-                let (id, post) = (bek_protocol::bus::app_id(&manifest.name), self.post.clone());
+                let (id, post) = (app_id(&manifest.name), self.post.clone());
                 aside("place", move || {
                     let found = bek_services::place::find(&id);
                     let found = found.map_err(|error| log::info!("no place: {error}"));

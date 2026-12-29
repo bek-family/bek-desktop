@@ -90,7 +90,7 @@ mod tests {
         let mother = people.remove(0);
         assert_eq!((mother.kin, mother.favourite), (Kin::Family, false));
         assert_eq!(read(&format!("[{}]", written(&mother))), [mother]);
-        assert!(read("nothing").is_empty());
+        assert_eq!(read("nothing"), []);
     }
 
     #[test]

@@ -8,6 +8,7 @@ use bek_surface::Waker;
 use gstreamer as gst;
 use gstreamer::prelude::*;
 
+use super::player::Now;
 use super::{has_ended, millis, wake_at_end};
 
 /// How loud a song is at first, in percent: as the computer's own volume has
@@ -118,8 +119,12 @@ impl Song {
         }
     }
 
-    pub fn file(&self) -> Option<PathBuf> {
-        self.playing.as_ref().map(|playing| playing.file.clone())
+    /// What plays, for others to show: its file's name, for a title.
+    pub fn now(&self) -> Option<Now> {
+        let playing = self.playing.as_ref().filter(|playing| !playing.ended)?;
+        let title = playing.file.file_stem()?.to_string_lossy().into_owned();
+        let length_ms = millis(playing.player.query_duration::<gst::ClockTime>());
+        Some(Now { title, plays: !playing.paused, length_ms })
     }
 }
 

@@ -56,7 +56,7 @@ impl Filming {
     }
 
     /// `frame` its next picture; one of another size is none of its.
-    pub fn see(&self, frame: Frame) {
+    pub fn see(&self, frame: &Frame) {
         let (width, height) = self.size;
         if self.since.is_none() || frame.width < width || frame.height < height {
             return;

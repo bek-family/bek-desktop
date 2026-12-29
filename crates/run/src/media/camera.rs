@@ -205,7 +205,7 @@ impl Camera {
             && let Some(picture) =
                 cut(&frame, film.shape, self.sight.zoom, film.square.unwrap_or(VIEW))
         {
-            film.going.see(picture);
+            film.going.see(&picture);
         }
         let view = self.shaped(&frame, VIEW);
         if let Some(whole) = self.shaped(&frame, WHOLE) {

@@ -16,7 +16,7 @@ use page::dom::Document;
 use page::{Change, Drag, Drawn, Editor, Flick, Images, Moves, Viewport};
 use render::{Canvas, Color, Fonts, Rect};
 
-use crate::{Content, What};
+use crate::{Act, Content, What};
 use history::History;
 use pointer::Down;
 use scroll::Wheel;
@@ -240,6 +240,24 @@ impl PageView {
             }
             _ => self.pointed(parts, what, now),
         }
+    }
+}
+
+impl PageView {
+    /// What a screen reader does done to the page.
+    pub fn act(&mut self, parts: &mut Parts<'_>, act: Act) {
+        let (Act::Press(node) | Act::Focus(node) | Act::Step(node, _) | Act::Show(node)) = act;
+        let things = page::reading::things(parts.document);
+        let Some(thing) = things.iter().find(|thing| thing.node == node) else {
+            return;
+        };
+        self.desktop.go_to(parts.document, self.viewport, thing);
+        match act {
+            Act::Press(_) => _ = self.desktop.press(parts.document),
+            Act::Step(_, up) => _ = self.desktop.arrow(parts.document, up),
+            Act::Focus(_) | Act::Show(_) => {}
+        }
+        self.dirty = true;
     }
 }
 

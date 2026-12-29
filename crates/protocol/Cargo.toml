@@ -1,0 +1,19 @@
+[package]
+name = "bek-protocol"
+description = "What the desktop's programs know of each other: where things are kept, the person's preferences, and the D-Bus interfaces between the shell and the apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

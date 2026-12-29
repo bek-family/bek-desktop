@@ -19,12 +19,21 @@ pub struct Loop {
 
 /// Wakes a [`Loop`] from another thread: something came of the network, of
 /// D-Bus, of a sound.
-#[derive(Clone, Debug)]
-pub struct Waker(Ping);
+#[derive(Clone, Debug, Default)]
+pub struct Waker(Option<Ping>);
 
 impl Waker {
     pub fn wake(&self) {
-        self.0.ping();
+        if let Some(ping) = &self.0 {
+            ping.ping();
+        }
+    }
+
+    /// One that wakes no loop, for a program that has none: it looks by
+    /// itself.
+    #[must_use]
+    pub fn of_nobody() -> Self {
+        Self(None)
     }
 }
 
@@ -49,7 +58,7 @@ impl Loop {
 
     #[must_use]
     pub fn waker(&self) -> Waker {
-        Waker(self.ping.clone())
+        Waker(Some(self.ping.clone()))
     }
 
     /// What happened since the last call, waited for until `until`, or until

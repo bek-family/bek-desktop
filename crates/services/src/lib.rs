@@ -1,0 +1,30 @@
+//! What the desktop asks of the system, without any page: the session's and
+//! the system's D-Bus services, sound, icons, and the programs there are.
+//! What each says is read into plain values here, so that it is tested
+//! without the service.
+
+pub mod notices;
+pub mod place;
+pub mod portal;
+
+/// Why a service did not do what it was asked.
+#[derive(Debug, thiserror::Error)]
+pub enum ServiceError {
+    #[error("D-Bus: {0}")]
+    Bus(#[from] zbus::Error),
+    #[error("D-Bus: {0}")]
+    Call(#[from] zbus::fdo::Error),
+    #[error("{0}")]
+    Io(#[from] std::io::Error),
+    #[error("it answered what is not understood: {0}")]
+    Answer(String),
+}
+
+pub type Result<T> = std::result::Result<T, ServiceError>;
+
+/// `work` on a thread of its own, named for who looks at them.
+pub fn aside(name: &str, work: impl FnOnce() + Send + 'static) {
+    if let Err(error) = std::thread::Builder::new().name(name.to_owned()).spawn(work) {
+        log::error!("no thread for {name}: {error}");
+    }
+}

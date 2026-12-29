@@ -1,0 +1,20 @@
+[package]
+name = "bek-services"
+description = "What the desktop asks of the system: D-Bus services, sound, icons and programs, without any page"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+bek-protocol.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

@@ -10,7 +10,7 @@ use page::dom::{Document, ROOT};
 use page::{Change, Images};
 use render::{Bitmap, Fonts};
 
-use crate::{Answer, PageView, Parts, Shows, What};
+use crate::{Act, Answer, PageView, Parts, Shows, What};
 
 /// The program's page as the widgets write on it.
 struct Tree<'a>(&'a mut Document);
@@ -158,6 +158,14 @@ impl<A: App> Widgets<A> {
         }
         self.tell();
         answer
+    }
+
+    /// What a screen reader did done to the page.
+    pub fn act(&mut self, fonts: &mut Fonts, act: Act) {
+        let mut parts =
+            Parts { document: &mut self.document, images: &self.pictures.images, fonts };
+        self.view.act(&mut parts, act);
+        self.tell();
     }
 
     /// What moves by itself moved on to now.

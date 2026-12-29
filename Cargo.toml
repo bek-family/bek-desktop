@@ -33,6 +33,7 @@ rustix = { version = "1", features = ["fs", "process", "system", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+zbus = "5"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -54,3 +55,9 @@ too_many_lines = "warn"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# What is run while it is written is as quick as what is shipped where it
+# matters: the drawing, and the compiler of the apps.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

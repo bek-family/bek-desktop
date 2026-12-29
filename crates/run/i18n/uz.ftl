@@ -1,0 +1,11 @@
+stopped = { $app } toʻxtab qoldi
+stopped-about = Saqlangan narsalar joyida. Davom etish uchun qayta oching.
+open-again = Qayta ochish
+asks-camera = { $app } kameradan foydalanishga ruxsat soʻrayapti
+asks-microphone = { $app } mikrofondan foydalanishga ruxsat soʻrayapti
+asks-location = { $app } qayerdaligingizni bilishga ruxsat soʻrayapti
+asks-about = Buni keyin Sozlamalarda oʻzgartirish mumkin.
+allow = Ruxsat berish
+deny = Ruxsat bermaslik
+pick-file = Faylni tanlang
+save-file = Faylni saqlash

@@ -1,0 +1,11 @@
+stopped = { $app } stopped
+stopped-about = What it had kept is safe. Open it again to go on.
+open-again = Open again
+asks-camera = { $app } asks to use the camera
+asks-microphone = { $app } asks to use the microphone
+asks-location = { $app } asks to know where you are
+asks-about = You can change this later in Settings.
+allow = Allow
+deny = Do not allow
+pick-file = Choose a file
+save-file = Save a file

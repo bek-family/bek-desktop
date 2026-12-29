@@ -1,3 +1,4 @@
 # Functions stay short (docs/code-style.md).
 too-many-lines-threshold = 40
 too-many-arguments-threshold = 6
+doc-valid-idents = ["..", "GeoClue", "GStreamer", "PipeWire", "BlueZ", "NetworkManager", "UPower", "XWayland", "AccessKit", "PolicyKit", "COSMIC", "FFmpeg"]

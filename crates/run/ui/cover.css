@@ -1,0 +1,11 @@
+x-page.cover {
+  align-items: center; justify-content: center; gap: 14px; text-align: center;
+}
+x-page.cover > x-icon { font-size: 52px; color: var(--bek-accent); }
+x-page.cover > h1 { margin: 0; max-width: 320px; font-size: 22px; font-weight: 700; }
+x-page.cover > p { margin: 0 0 10px; max-width: 320px; color: var(--bek-on-card-muted); }
+x-page.cover > code {
+  max-width: 320px; margin-bottom: 10px; padding: 10px 14px; border-radius: 14px;
+  background: var(--bek-recess); font-size: 12px; overflow-wrap: anywhere;
+}
+x-page.cover > button { width: 260px; }

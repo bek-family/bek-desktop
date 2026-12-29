@@ -6,6 +6,9 @@ use std::path::{Path, PathBuf};
 
 /// The apps the desktop comes with, every person's.
 pub const SYSTEM_APPS: &str = "/usr/share/bek/apps";
+/// What the desktop comes with that is no program: the compositor's settings
+/// as they are first.
+pub const DEFAULTS: &str = "/usr/share/bek-desktop";
 /// The folders of the shared files as the phone has them, each with the
 /// name the person's own has in `user-dirs.dirs`.
 pub const SHARED: [(&str, &str); 5] = [
@@ -32,6 +35,13 @@ fn base(variable: &str, other: &str) -> PathBuf {
 #[must_use]
 pub fn config() -> PathBuf {
     base("XDG_CONFIG_HOME", ".config").join("bek-desktop")
+}
+
+/// Where the compositor of this session reads its settings, and only it: a
+/// COSMIC beside has its own.
+#[must_use]
+pub fn compositor() -> PathBuf {
+    config().join("compositor")
 }
 
 /// Bek's own files of the person's: apps, what they keep, contacts.

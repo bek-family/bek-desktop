@@ -183,9 +183,11 @@ impl Wayland {
 
     /// Leave asked for to put a window in front, for the program that is to
     /// have it ([`What::Token`]): the last key or button is what asks.
-    pub fn ask_token(&self, surface: Option<SurfaceId>) {
+    /// Whether it was asked for: not of a compositor that gives none.
+    #[allow(clippy::must_use_candidate, reason = "most ask and wait")]
+    pub fn ask_token(&self, surface: Option<SurfaceId>) -> bool {
         let Some(activation) = &self.activation else {
-            return;
+            return false;
         };
         let data = RequestData {
             app_id: None,
@@ -194,6 +196,7 @@ impl Wayland {
             udata: (),
         };
         activation.request_token(&self.queue, data);
+        true
     }
 
     /// The window put in front by leave (`token`) another program gave.

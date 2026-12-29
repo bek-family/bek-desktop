@@ -224,14 +224,22 @@ pub fn launch(
     files: &[OsString],
     token: Option<&str>,
 ) -> Result<()> {
-    let words = command(program, exec, files);
+    run(&program.id, &command(program, exec, files), token)
+}
+
+/// `words` run as the program `id`; `token` lets it come to the front.
+///
+/// # Errors
+///
+/// When it is not there.
+pub fn run(id: &str, words: &[OsString], token: Option<&str>) -> Result<()> {
     let Some((first, rest)) = words.split_first() else {
         return Err(std::io::Error::from(std::io::ErrorKind::NotFound).into());
     };
-    let mut command = begun(&program.id, first);
+    let mut command = begun(id, first);
     command.args(rest).current_dir(folders::home());
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    match token {
+    command.stdin(Stdio::null()).stdout(Stdio::null());
+    match token.filter(|token| !token.is_empty()) {
         Some(token) => command.env("XDG_ACTIVATION_TOKEN", token).env("DESKTOP_STARTUP_ID", token),
         None => command.env_remove("XDG_ACTIVATION_TOKEN"),
     };

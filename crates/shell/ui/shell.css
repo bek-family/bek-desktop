@@ -1,0 +1,233 @@
+/* The shell's pages. Each stands on a clear ground: what is behind is seen
+   beside its cards. */
+x-panel {
+  display: flex; flex-direction: row; align-items: center; gap: 8px;
+  box-sizing: border-box; width: 100vw; height: 100vh; padding: 0 8px;
+  border-top: 1px solid var(--bek-edge); background: var(--bek-card); color: var(--bek-on-card);
+}
+x-side { display: flex; flex: 1; flex-direction: row; align-items: center; gap: 4px; min-width: 0; }
+x-side.end { justify-content: flex-end; }
+x-part {
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; min-width: 40px; padding: 0 10px; box-sizing: border-box; border-radius: 13px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+x-part:hover, x-program:hover, x-round:hover { background: var(--bek-hairline); }
+x-part x-icon { font-size: 20px; }
+x-part small { font-size: 13px; font-weight: 600; }
+x-part.launch { padding: 0; background: var(--bek-accent); color: var(--bek-accent-text); }
+x-part.launch:hover { background: var(--bek-accent); opacity: 0.9; }
+x-part.calls { background: var(--bek-amber-soft); }
+x-part.layout { color: var(--bek-on-card-muted); }
+x-part.clock b { font-weight: 700; }
+x-part.clock .new { width: 8px; height: 8px; border-radius: 4px; background: var(--bek-accent); }
+x-part x-hbox { display: flex; flex-direction: row; align-items: center; gap: 2px; margin: 0; }
+x-spaces { display: flex; flex-direction: row; align-items: center; gap: 2px; padding: 0 6px; }
+x-space {
+  display: block; width: 10px; height: 10px; margin: 6px 4px; border-radius: 5px;
+  background: var(--bek-hairline); cursor: pointer;
+}
+x-space:hover { background: var(--bek-on-card-muted); }
+x-space.on { width: 26px; background: var(--bek-accent); }
+x-programs { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+x-program {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 46px; height: 46px; border-radius: 14px; cursor: pointer;
+}
+x-program.active { background: var(--bek-tint); }
+x-program img, x-tilebox img, x-lineup img { display: block; }
+x-program > x-badge { position: absolute; top: 1px; right: 0; }
+x-marks {
+  position: absolute; right: 0; bottom: 1px; left: 0;
+  display: flex; flex-direction: row; justify-content: center; gap: 3px;
+}
+x-marks > i { display: block; width: 5px; height: 3px; border-radius: 2px; background: var(--bek-on-card-muted); }
+x-program.active x-marks > i { background: var(--bek-accent); }
+x-tile.none { background: var(--bek-recess); color: var(--bek-on-card-muted); border-radius: 28%; }
+
+/* What opens over the windows: a card at the surface's foot, or in its
+   middle. */
+x-popup {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  box-sizing: border-box; width: 100vw; height: 100vh; padding: 8px; color: var(--bek-on-card);
+}
+x-popup.middle, x-popup.switcher { justify-content: center; }
+x-popcard {
+  display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%;
+  max-height: 100%; padding: 16px; border: 1px solid var(--bek-edge); border-radius: 26px;
+  background: var(--bek-ground); box-shadow: 0 4px 8px #0000001f;
+}
+x-popcard h1 { margin: 0; font-size: 44px; font-weight: 700; }
+x-popcard h2 { margin: 0; font-size: 19px; font-weight: 700; }
+x-popcard h3 { margin: 12px 8px 4px; font-size: 13px; font-weight: 600; color: var(--bek-on-card-muted); }
+x-popcard > * { flex-shrink: 0; }
+x-popcard > x-scroll { flex-shrink: 1; }
+x-popcard x-hbox { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
+x-scroll { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+x-round {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 13px; cursor: pointer;
+}
+x-round x-icon { font-family: icons; font-size: 22px; }
+p.empty { margin: 24px 0; text-align: center; color: var(--bek-on-card-muted); font-size: 14px; }
+
+/* The launcher. */
+.launcher x-popcard { height: 100%; }
+.launcher .head x-search { flex: 1; margin: 0; }
+x-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+x-wrap { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; }
+x-tilebox {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box;
+  min-width: 0; padding: 14px 6px 10px; border: 2px solid transparent; border-radius: 18px;
+  cursor: pointer;
+}
+x-tilebox > span {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; font-weight: 600; text-align: center;
+}
+x-tilebox:hover { background: var(--bek-recess); }
+x-tilebox.chosen { background: var(--bek-tint); border-color: var(--bek-accent); }
+x-wrap > x-tilebox { width: 126px; }
+x-tilebox > x-tile:not(.none) { width: 48px; height: 48px; border-radius: 16px; --tint: var(--bek-teal); }
+x-foot-acts {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: 12px; border-top: 1px solid var(--bek-hairline);
+}
+x-foot-acts b { font-size: 14px; }
+.switcher x-popcard { width: auto; max-width: 100%; }
+.switcher x-tilebox { width: 148px; }
+
+/* The workspaces. */
+x-boards { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; }
+x-board {
+  display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; width: 222px;
+  min-height: 150px; padding: 12px; border: 2px solid var(--bek-edge); border-radius: 20px;
+  background: var(--bek-card); cursor: pointer;
+}
+x-board.on { border-color: var(--bek-accent); }
+x-board > b { padding: 0 4px 4px; font-size: 14px; }
+x-ways { display: flex; flex-direction: row; gap: 6px; }
+x-ways > x-tilebox { flex: 1; }
+x-tilebox.turn-off > x-tile { --tint: var(--bek-red); }
+
+/* A line of a menu or a list. */
+x-lineup {
+  display: flex; flex-direction: row; align-items: center; gap: 12px; box-sizing: border-box;
+  min-height: 42px; padding: 4px 6px 4px 12px; border-radius: 13px; font-size: 14px;
+  font-weight: 600; cursor: pointer;
+}
+x-lineup:hover { background: var(--bek-recess); }
+x-lineup.on { color: var(--bek-accent); }
+x-lineup.off { opacity: 0.45; }
+x-lineup > span {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+x-lineup > x-icon { font-family: icons; font-size: 20px; }
+x-lineup x-round { width: 32px; height: 32px; }
+x-lineup x-text b { font-size: 14px; }
+x-lineup x-text small { font-size: 12px; }
+.menu x-popcard { gap: 2px; padding: 8px; border-radius: 20px; overflow-y: auto; }
+.menu x-divider { margin: 4px 10px; }
+
+/* The quick settings. */
+.battery { padding-left: 6px; font-size: 13px; font-weight: 600; color: var(--bek-on-card-muted); }
+.battery x-icon { font-size: 20px; }
+.titled h2 { flex: 1; } .titled b { flex: 1; font-size: 15px; }
+x-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+x-toggle {
+  display: flex; flex-direction: row; align-items: center; gap: 10px; box-sizing: border-box;
+  min-width: 0; height: 60px; padding: 0 6px 0 14px; border: 1px solid var(--bek-edge);
+  border-radius: 20px; background: var(--bek-card); cursor: pointer;
+}
+x-toggle > x-icon { font-size: 22px; }
+x-toggle x-text b { font-size: 14px; }
+x-toggle x-text small, x-toggle x-text b {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+x-toggle x-text small { font-size: 12px; }
+x-toggle.on { border-color: transparent; background: var(--bek-accent); color: var(--bek-accent-text); }
+x-toggle.on x-text small { color: inherit; opacity: 0.8; }
+x-toggle x-round { width: 34px; height: 34px; }
+x-toggle.on x-round:hover { background: #ffffff2e; }
+.sliding input { flex: 1; min-width: 0; }
+x-playing {
+  display: flex; flex-direction: row; align-items: center; gap: 2px; padding: 10px 8px 10px 16px;
+  border: 1px solid var(--bek-edge); border-radius: 20px; background: var(--bek-card);
+}
+x-playing x-text b, x-playing x-text small {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+x-playing x-text b { font-size: 14px; }
+x-group { display: block; }
+x-joining { display: flex; flex-direction: column; gap: 4px; }
+x-joining > b { padding-bottom: 8px; font-size: 16px; }
+button[disabled] { opacity: 0.5; }
+
+/* The notifications, as they come and as they are kept. */
+x-toasts {
+  display: flex; flex-direction: column; box-sizing: border-box; width: 100vw; height: 100vh;
+  padding: 8px;
+}
+x-toasts.foot { justify-content: flex-end; }
+x-pile { display: flex; flex-direction: column; gap: 8px; }
+x-notice {
+  display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; padding: 10px 12px 12px;
+  border: 1px solid var(--bek-edge); border-radius: 20px; background: var(--bek-card);
+  color: var(--bek-on-card); box-shadow: 0 3px 8px #0000001a; cursor: pointer;
+}
+x-notice x-hbox { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
+x-notice.urgent { border-color: var(--bek-critical); }
+x-scroll > x-notice { margin-bottom: 8px; box-shadow: none; }
+.whose { font-size: 12px; font-weight: 600; color: var(--bek-on-card-muted); }
+.whose span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whose x-round { width: 28px; height: 28px; border-radius: 10px; }
+.whose x-round x-icon { font-size: 17px; }
+.said x-text p {
+  max-height: 80px; margin: 0; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 20px;
+  color: var(--bek-on-card-muted); white-space: pre-wrap;
+}
+.said img { border-radius: 12px; }
+x-buttons { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+x-buttons button { flex: 1; }
+.nothing { flex-direction: column; justify-content: center; padding: 34px 0; color: var(--bek-on-card-muted); font-size: 14px; }
+.nothing x-icon { font-family: icons; font-size: 34px; }
+.quietly { padding: 0 6px; font-size: 14px; font-weight: 600; } .quietly span { flex: 1; }
+x-calendar { display: block; }
+x-calendar > small { display: block; padding-left: 6px; font-size: 13px; font-weight: 600; color: var(--bek-accent); }
+x-calendar .titled { padding-left: 6px; }
+x-calendar x-days > x-day { width: 38px; height: 34px; margin: 0; cursor: default; }
+x-calendar x-day.today { background: var(--bek-accent); }
+x-calendar x-days > x-day.today > b { color: var(--bek-accent-text); }
+
+/* How loud or how bright. */
+x-level {
+  display: flex; flex-direction: row; align-items: center; gap: 14px; box-sizing: border-box;
+  width: 100%; height: 60px; padding: 0 20px; border: 1px solid var(--bek-edge);
+  border-radius: 30px; background: var(--bek-card);
+}
+x-level progress { flex: 1; }
+x-level b { min-width: 28px; font-size: 14px; text-align: right; }
+
+/* What is asked of the person, or rings. */
+.asks { align-items: center; padding: 28px 24px 20px; text-align: center; }
+.asks > x-icon { font-size: 44px; color: var(--bek-accent); }
+.asks > p { margin: 0; font-size: 14px; font-weight: 500; color: var(--bek-on-card-muted); }
+.asks > code { font-size: 34px; font-weight: 700; letter-spacing: 4px; }
+.asks > x-field { align-self: stretch; margin: 6px 0 0; text-align: left; }
+.asks .wrong { color: var(--bek-danger); font-size: 13px; font-weight: 600; }
+.asks > .answers { align-self: stretch; margin-top: 6px; }
+.answers button { flex: 1; }
+p.what {
+  margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px;
+  color: var(--bek-on-card-muted);
+}
+
+/* A part of the screen picked. */
+x-shoot { position: relative; display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+x-shoot > img { position: absolute; top: 0; left: 0; }
+x-dim { position: absolute; background: #0000006b; }
+x-box { position: absolute; box-sizing: border-box; border: 2px solid var(--bek-accent); }
+x-shoot > p {
+  position: absolute; top: 24px; right: 0; left: 0; margin: 0; text-align: center;
+  color: #ffffff; font-size: 16px; font-weight: 600;
+}

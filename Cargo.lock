@@ -585,10 +585,31 @@ dependencies = [
  "image",
  "log",
  "resvg",
+ "ron",
  "rustix",
  "serde",
  "serde_json",
  "thiserror 2.0.27",
+ "zbus",
+]
+
+[[package]]
+name = "bek-shell"
+version = "0.1.0"
+dependencies = [
+ "bek-package",
+ "bek-page",
+ "bek-protocol",
+ "bek-render",
+ "bek-sdk",
+ "bek-services",
+ "bek-surface",
+ "env_logger",
+ "image",
+ "jiff 0.2.46",
+ "log",
+ "serde",
+ "serde_json",
  "zbus",
 ]
 
@@ -624,6 +645,9 @@ name = "bitflags"
 version = "2.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b5a669bcc736fea33ebf6dd91582933f8a3a409fec6b08e0a36d401736a86a6"
+dependencies = [
+ "serde_core",
+]
 
 [[package]]
 name = "block-buffer"
@@ -3646,6 +3670,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ron"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97b3fe97c18ff24299ea56f802c5693eb34266fb0bc8317f4e101debc8a3ceaf"
+dependencies = [
+ "bitflags",
+ "serde",
+ "serde_derive",
+ "typeid",
+ "unicode-ident",
+]
+
+[[package]]
 name = "roxmltree"
 version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4723,6 +4760,12 @@ checksum = "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90"
 dependencies = [
  "rustc-hash",
 ]
+
+[[package]]
+name = "typeid"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
 
 [[package]]
 name = "typenum"
@@ -5835,6 +5878,11 @@ dependencies = [
 [[package]]
 name = "xtask"
 version = "0.1.0"
+dependencies = [
+ "bek-package",
+ "bek-protocol",
+ "serde_json",
+]
 
 [[package]]
 name = "yasna"

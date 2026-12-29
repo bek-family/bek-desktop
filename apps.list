@@ -1,0 +1,16 @@
+# The Bek apps the desktop comes with: each its name, its repository and the
+# commit it is built and tested with. The commits are bek-os's own
+# (bek-os/apps.list), so that the phone and the desktop have the same apps;
+# chittak's is its repository's newest. BEK_APPS names a folder of their
+# checkouts to build as they are instead (../bek-apps).
+calculator https://github.com/bek-family/calculator 586b496ef6d106eb38c9a7b1c0cffa0a53b365ad
+calendar https://github.com/bek-family/calendar 61019f80989f1ff5677e5532ecd41cfc052d7367
+camera https://github.com/bek-family/camera 91d8beb58ce4c34f17a07c509ece617fb2b45071
+clock https://github.com/bek-family/clock 7880f74976269412e3d554534c50ed2452424c65
+contacts https://github.com/bek-family/contacts 6079312581f9db1984085e626e18e47a064947b3
+files https://github.com/bek-family/files 4bcbf7c2dcdbaa71b824e7a7dae72f653861ca1b
+music https://github.com/bek-family/music 7e6daaf9e73cfeee6049151d8c8beffef95e1154
+notes https://github.com/bek-family/notes a4102f7aa5a611d26978ac7c92492fb804f6f2a1
+photos https://github.com/bek-family/photos 1820bd68568b5b9448673022b73bd7a222505662
+tasks https://github.com/bek-family/tasks faa240f81a5151bcbd62dfb5d23fee238ce3d4d0
+chittak https://github.com/bek-family/chittak ee965e321175a9a37587dba3689d31c40f2e7695

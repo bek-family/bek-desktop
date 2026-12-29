@@ -4,6 +4,7 @@
 //! without the service.
 
 pub mod bluetooth;
+pub mod cosmic;
 pub mod icons;
 pub mod leave;
 pub mod network;

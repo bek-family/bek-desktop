@@ -4,6 +4,7 @@
 //! apps ([`bus`]).
 
 pub mod bus;
+pub mod entry;
 pub mod folders;
 mod kept;
 mod preferences;

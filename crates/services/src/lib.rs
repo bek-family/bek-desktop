@@ -3,9 +3,20 @@
 //! What each says is read into plain values here, so that it is tested
 //! without the service.
 
+pub mod bluetooth;
+pub mod icons;
+pub mod leave;
+pub mod network;
 pub mod notices;
+pub mod notifying;
+pub mod object;
 pub mod place;
+pub mod players;
 pub mod portal;
+pub mod power;
+pub mod programs;
+pub mod sound;
+pub mod tray;
 
 /// Why a service did not do what it was asked.
 #[derive(Debug, thiserror::Error)]

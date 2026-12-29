@@ -7,11 +7,11 @@ use std::io::BufRead as _;
 use std::time::{Duration, Instant};
 
 use smithay_client_toolkit::reexports::client::globals::{GlobalListContents, registry_queue_init};
-use smithay_client_toolkit::reexports::client::protocol::wl_pointer::{Axis, AxisSource, ButtonState};
-use smithay_client_toolkit::reexports::client::protocol::wl_registry::{Event, WlRegistry};
-use smithay_client_toolkit::reexports::client::{
-    Connection, Dispatch, QueueHandle, delegate_noop,
+use smithay_client_toolkit::reexports::client::protocol::wl_pointer::{
+    Axis, AxisSource, ButtonState,
 };
+use smithay_client_toolkit::reexports::client::protocol::wl_registry::{Event, WlRegistry};
+use smithay_client_toolkit::reexports::client::{Connection, Dispatch, QueueHandle, delegate_noop};
 use wayland_protocols_wlr::virtual_pointer::v1::client::zwlr_virtual_pointer_manager_v1::ZwlrVirtualPointerManagerV1;
 use wayland_protocols_wlr::virtual_pointer::v1::client::zwlr_virtual_pointer_v1::ZwlrVirtualPointerV1;
 

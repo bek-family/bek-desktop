@@ -152,7 +152,7 @@ fn put_session(tree: &Tree) -> Result<()> {
     tree.put_all(&session.join("cosmic"), "usr/share/bek-desktop/cosmic")?;
     tree.put_all(&session.join("pam.d"), "usr/lib/pam.d")?;
     tree.put(&session.join("dconf-profile"), "usr/share/bek-desktop", 0o644)?;
-    tree.put(&root().join("assets/wallpaper.jpg"), "usr/share/bek-desktop", 0o644)?;
+    tree.put(&session.join("wallpaper.jpg"), "usr/share/bek-desktop", 0o644)?;
     let portals = format!("{share}/xdg-desktop-portal");
     tree.put(&portal.join("bek-portals.conf"), &portals, 0o644)?;
     tree.put(&portal.join("bek.portal"), &format!("{portals}/portals"), 0o644)?;

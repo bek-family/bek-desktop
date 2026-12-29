@@ -44,6 +44,13 @@ pub struct Cover {
     pub pressed: Option<Press>,
 }
 
+/// What of an engine's words says why the app stopped: after the way there,
+/// in its own numbers.
+fn cause_of(why: &str) -> &str {
+    let trap = why.rsplit_once("wasm trap: ").map(|(_, trap)| trap);
+    trap.unwrap_or(why).lines().next().unwrap_or_default()
+}
+
 impl App for Cover {
     type Msg = Press;
 
@@ -57,7 +64,7 @@ impl App for Cover {
                     Node::new("h1").text(t_with("stopped", &[("app", self.title.as_str().into())])),
                 )
                 .child(Node::new("p").text(t("stopped-about")))
-                .child(Node::new("code").text(why.lines().next().unwrap_or_default()))
+                .child(Node::new("code").text(cause_of(why)))
                 .child(button(t("open-again"), Weight::Filled, Press::OpenAgain)),
             Why::Asks(sense) => {
                 let (name, key) = match sense {
@@ -94,5 +101,12 @@ mod tests {
     fn each_language_has_every_word() {
         let [en, uz, ru] = WORDS.map(|(_, words)| keys(words));
         assert_eq!((&uz, &ru), (&en, &en));
+    }
+
+    #[test]
+    fn a_stopped_app_shows_the_trap_and_not_the_way_there() {
+        let said = "error while executing at wasm backtrace:\n  1: 0x2: wasm trap: out of fuel";
+        assert_eq!(cause_of(said), "out of fuel");
+        assert_eq!(cause_of("no such app\nmore"), "no such app");
     }
 }

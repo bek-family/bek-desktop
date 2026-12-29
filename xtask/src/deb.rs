@@ -13,8 +13,9 @@ const NAME: &str = "bek-desktop";
 const PROGRAMS: [&str; 4] = ["bek-run", "bek-shell", "bek-settings", "bek-lock"];
 
 /// What the programs run besides the libraries they are linked with, all of
-/// it in Ubuntu's own archive.
-const DEPENDS: [&str; 22] = [
+/// it in Ubuntu's own archive; `libegl1`, Mesa's drivers and `Xwayland` are
+/// the compositor's, which looks for them as it begins.
+const DEPENDS: [&str; 26] = [
     "dbus-user-session",
     "dconf-gsettings-backend",
     "fonts-noto-color-emoji",
@@ -27,6 +28,9 @@ const DEPENDS: [&str; 22] = [
     "gstreamer1.0-plugins-base",
     "gstreamer1.0-plugins-good",
     "gstreamer1.0-plugins-ugly",
+    "libegl1",
+    "libgl1-mesa-dri",
+    "libgles2",
     "libglib2.0-bin",
     "libpam-modules",
     "pipewire-pulse",
@@ -37,9 +41,10 @@ const DEPENDS: [&str; 22] = [
     "xdg-desktop-portal-gtk",
     "xdg-utils",
     "xkb-data",
+    "xwayland",
 ];
 /// What some of it needs, and the rest does without.
-const RECOMMENDS: [&str; 10] = [
+const RECOMMENDS: [&str; 9] = [
     "bluez",
     "ffmpeg",
     "geoclue-2.0",
@@ -49,7 +54,6 @@ const RECOMMENDS: [&str; 10] = [
     "upower",
     "wireplumber",
     "xdg-terminal-exec",
-    "xwayland",
 ];
 
 /// The desktop's own programs, as they are shipped.

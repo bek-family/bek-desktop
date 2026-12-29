@@ -11,6 +11,9 @@ fi
 # beginning.
 systemctl --user reset-failed 'bek-*' 2>/dev/null
 
+# A lock an ended session left is none of this one's.
+rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/bek-lock-wayland-*
+
 # The login's own shell settings, as every session has them: PATH, the
 # person's locale.
 if [ -r /etc/profile ]; then

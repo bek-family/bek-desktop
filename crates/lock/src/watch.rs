@@ -17,6 +17,7 @@ use bek_surface::{Loop, Waker, Wayland, What};
 use zbus::blocking::Connection;
 use zbus::zvariant::OwnedFd;
 
+use crate::held;
 use crate::screen::LOCKED;
 
 const NAME: &str = "dev.bek.Lock";
@@ -128,6 +129,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // The seat is told of only as the loop first turns.
     loops.wait(&mut watcher.wayland, Some(Instant::now() + Duration::from_millis(200)))?;
     watcher.watch_idle();
+    if held::is_left() {
+        watcher.lock();
+    }
     loop {
         for event in loops.wait(&mut watcher.wayland, watcher.again)? {
             if let What::Idle { which, on } = event.what {

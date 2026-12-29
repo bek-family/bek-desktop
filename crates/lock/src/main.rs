@@ -12,6 +12,7 @@
 
 mod check;
 mod face;
+mod held;
 mod screen;
 mod typed;
 mod watch;

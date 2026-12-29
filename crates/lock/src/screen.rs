@@ -17,6 +17,7 @@ use render::{Bitmap, Fonts};
 
 use crate::check;
 use crate::face::{At, Face, Shown};
+use crate::held::{self, Held};
 use crate::typed::Typed;
 
 pub const WORDS: [(&str, &str); 3] = [
@@ -62,12 +63,27 @@ struct Screen {
     done: bool,
 }
 
-/// The screen locked, until the password is right.
+/// The screen locked, until the password is right, here or in the lock that
+/// already runs.
 ///
 /// # Errors
 ///
 /// When the compositor does not lock it: another lock has it, say.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let held = match held::take(|| println!("{LOCKED}")) {
+        Ok(Some(held)) => Some(held),
+        Ok(None) => return Ok(()),
+        Err(error) => {
+            log::warn!("another lock would not know of this one: {error}");
+            None
+        }
+    };
+    cover()?;
+    Ok(held.map_or(Ok(()), Held::open)?)
+}
+
+/// The screen covered, until the password is right.
+fn cover() -> Result<(), Box<dyn std::error::Error>> {
     let (mut loops, mut wayland) = Loop::connect()?;
     let preferences = Preferences::read();
     speak(language_of(&preferences.locale()), &WORDS);

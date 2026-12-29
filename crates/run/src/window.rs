@@ -62,6 +62,8 @@ pub struct Window {
     secret_until: Option<Instant>,
     /// What the app asked to be opened, until there is leave for it.
     opens: Option<asks::Opens>,
+    /// When it was begun, until its page is first shown.
+    began: Option<Instant>,
     done: bool,
 }
 
@@ -153,6 +155,7 @@ impl Window {
             shown_at: None,
             secret_until: None,
             opens: None,
+            began: Some(Instant::now()),
             done: false,
         }
     }
@@ -165,6 +168,9 @@ impl Window {
     pub fn run(mut self, options: Options) -> Result<(), Box<dyn std::error::Error>> {
         self.engine = Some(engine()?);
         self.begin();
+        if let Some(began) = self.began {
+            log::info!("begun in {} ms", began.elapsed().as_millis());
+        }
         if let Some(argument) = options.argument {
             self.post.put(Message::Argument(argument));
         }
@@ -355,6 +361,9 @@ impl Window {
             if let (Some(change), Some(canvas)) = (change, view.canvas()) {
                 self.wayland.show(self.id, canvas, &change);
                 self.shown_at = Some(now);
+                if let Some(began) = self.began.take() {
+                    log::info!("shown in {} ms", began.elapsed().as_millis());
+                }
             }
             self.wayland.set_typing(caret.map(|caret| caret.0), caret.is_some_and(|caret| caret.1));
             self.reader.read(app.page().0, view.viewport());

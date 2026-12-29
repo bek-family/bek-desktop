@@ -18,14 +18,14 @@ bek-surface = { path = "crates/surface" }
 bek-services = { path = "crates/services" }
 bek-protocol = { path = "crates/protocol" }
 # bek-sdk's `desktop` branch: the apps' host, their pages and the drawing.
-apphost = { package = "bek-apphost", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-bek-moving = { package = "bek-moving", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-bek-rtc = { package = "bek-rtc", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-bek-sdk = { package = "bek-sdk", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-package = { package = "bek-package", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-page = { package = "bek-page", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-render = { package = "bek-render", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
-sound = { package = "bek-sound", git = "https://github.com/bek-family/bek-sdk", rev = "d6a8fc639e4eb48bb09a278e8da98cd393498b7d" }
+apphost = { package = "bek-apphost", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+bek-moving = { package = "bek-moving", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+bek-rtc = { package = "bek-rtc", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+bek-sdk = { package = "bek-sdk", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+package = { package = "bek-package", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+page = { package = "bek-page", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+render = { package = "bek-render", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
+sound = { package = "bek-sound", git = "https://github.com/bek-family/bek-sdk", rev = "a44ec527be9825559d9a10be480aacd72d86f789" }
 fluent-bundle = "0.16"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 log = "0.4"

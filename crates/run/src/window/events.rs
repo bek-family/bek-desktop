@@ -66,6 +66,9 @@ impl Window {
         if let Some(content) = answer.copy {
             self.wayland.copy(content);
         }
+        if let Some(content) = answer.drag {
+            self.wayland.drag(self.id, content);
+        }
         if answer.paste {
             self.wayland.paste();
         }

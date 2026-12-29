@@ -21,6 +21,8 @@ pub struct Filming {
     pipeline: gst::Pipeline,
     pictures: AppSrc,
     size: (u32, u32),
+    /// How many pictures it has.
+    seen: AtomicU32,
     loudness: Arc<AtomicU32>,
     before: Duration,
     since: Option<Instant>,
@@ -52,7 +54,8 @@ impl Filming {
         hear(&pipeline, &loudness);
         pipeline.set_state(gst::State::Playing).ok()?;
         let (before, since) = (Duration::ZERO, Some(Instant::now()));
-        Some(Self { pipeline, pictures, size, loudness, before, since })
+        let seen = AtomicU32::new(0);
+        Some(Self { pipeline, pictures, size, seen, loudness, before, since })
     }
 
     /// `frame` its next picture; one of another size is none of its.
@@ -64,7 +67,9 @@ impl Filming {
         let row = frame.width as usize * 4;
         let rows = frame.rgba.chunks(row).take(height as usize);
         let rgba: Vec<u8> = rows.flat_map(|line| &line[..width as usize * 4]).copied().collect();
-        _ = self.pictures.push_buffer(gst::Buffer::from_slice(rgba));
+        if self.pictures.push_buffer(gst::Buffer::from_slice(rgba)).is_ok() {
+            self.seen.fetch_add(1, Ordering::Relaxed);
+        }
     }
 
     pub fn hold(&mut self, held: bool) {
@@ -82,7 +87,8 @@ impl Filming {
         self.loudness.load(Ordering::Relaxed)
     }
 
-    /// Ended, and its file whole; whether it is.
+    /// Ended, and its file whole; whether it is: one without a picture is no
+    /// film.
     pub fn end(self) -> bool {
         _ = self.pipeline.set_state(gst::State::Playing);
         self.pipeline.send_event(gst::event::Eos::new());
@@ -91,7 +97,11 @@ impl Filming {
         let ended = self.pipeline.bus().and_then(|bus| bus.timed_pop_filtered(PATIENCE, &kinds));
         let whole = ended.is_some_and(|it| matches!(it.view(), gst::MessageView::Eos(_)));
         _ = self.pipeline.set_state(gst::State::Null);
-        whole
+        let seen = self.seen.load(Ordering::Relaxed);
+        if seen == 0 || !whole {
+            log::warn!("a film of {seen} pictures did not end whole");
+        }
+        whole && seen > 0
     }
 }
 
@@ -110,4 +120,47 @@ fn hear(pipeline: &gst::Pipeline, loudness: &Arc<AtomicU32>) {
         }
         gst::BusSyncReply::Pass
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Half a second of pictures, `width` across: the film they make.
+    fn film(width: u32) -> Option<Vec<u8>> {
+        gst::init().expect("GStreamer");
+        // A computer without the encoder makes no films, and has none to try.
+        gst::ElementFactory::find("x264enc")?;
+        let file = std::env::temp_dir().join(format!("bek-film-{width}-{}", std::process::id()));
+        let going = Filming::new(&file, (width, 480), 1000, false).expect("a film");
+        for shade in 0..15_u8 {
+            let rgba = vec![shade * 16; width as usize * 480 * 4];
+            going.see(&Frame { width, height: 480, rgba });
+            std::thread::sleep(Duration::from_millis(33));
+        }
+        assert!(going.end(), "whole");
+        let film = std::fs::read(&file).expect("a file");
+        _ = std::fs::remove_file(file);
+        Some(film)
+    }
+
+    #[test]
+    fn a_film_the_camera_gave_nothing_for_is_none() {
+        gst::init().expect("GStreamer");
+        let file = std::env::temp_dir().join(format!("bek-film-none-{}", std::process::id()));
+        if let Some(going) = Filming::new(&file, (640, 480), 1000, false) {
+            assert!(!going.end());
+        }
+        _ = std::fs::remove_file(file);
+    }
+
+    #[test]
+    fn a_film_has_its_pictures_whatever_its_width() {
+        for width in [640, 235] {
+            if let Some(film) = film(width) {
+                let has = |name: &[u8]| film.windows(4).any(|four| four == name);
+                assert!(has(b"avc1") && has(b"mdat"), "{width}: {} bytes", film.len());
+            }
+        }
+    }
 }

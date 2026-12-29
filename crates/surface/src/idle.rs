@@ -36,7 +36,9 @@ impl Wayland {
         let notifier: Result<ExtIdleNotifierV1, _> =
             self.registry.bind_one(&self.queue, 1..=2, Ours);
         let notifier = notifier.map_err(|_| Error::Lacks("idle-notify"))?;
-        let seat = self.input.seat.clone().ok_or(Error::Lacks("seat"))?;
+        // One with nothing to press on it yet is a seat all the same.
+        let seat = self.input.seat.clone().or_else(|| self.seats.seats().next());
+        let seat = seat.ok_or(Error::Lacks("seat"))?;
         let watch = |long: &Duration| {
             let millis = u32::try_from(long.as_millis()).unwrap_or(u32::MAX);
             notifier.get_idle_notification(millis, &seat, &self.queue, Ours)

@@ -141,14 +141,13 @@ fn said_in(group: &Group, key: &str, language: &str) -> String {
     own.cloned().unwrap_or_default()
 }
 
-/// Whether the program is for this desktop.
+/// Whether the program is for this desktop: for the first it names itself.
+/// The names after are there for programs that ask what they run in, and
+/// GNOME's own settings say nothing here.
 fn is_ours(entry: &Group) -> bool {
     let desktops = env::var("XDG_CURRENT_DESKTOP").unwrap_or_else(|_| "Bek".to_owned());
-    let named = |key: &str| {
-        entry
-            .get(key)
-            .map(|names| list(names).iter().any(|name| desktops.split(':').any(|own| own == name)))
-    };
+    let own = desktops.split(':').next().unwrap_or_default();
+    let named = |key: &str| entry.get(key).map(|names| list(names).iter().any(|name| name == own));
     named("OnlyShowIn").unwrap_or(true) && !named("NotShowIn").unwrap_or(false)
 }
 

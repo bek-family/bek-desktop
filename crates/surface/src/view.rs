@@ -52,6 +52,8 @@ pub struct Shows {
 pub struct Answer {
     /// To be put on the clipboard.
     pub copy: Option<Content>,
+    /// Taken out of the page by the button that is down.
+    pub drag: Option<Content>,
     /// What is on the clipboard is to be written here ([`What::Pasted`]).
     pub paste: bool,
     /// Back: Esc, or the button of the mouse.

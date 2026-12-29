@@ -1,6 +1,7 @@
 //! The pointer and fingers on a page: the left button is a finger's tap, held
 //! and moved it is a finger that moves, on a field it selects; the right one
-//! is a finger held long.
+//! is a finger held long. What is selected is taken elsewhere by the button
+//! put down on it and moved.
 
 use std::time::{Duration, Instant};
 
@@ -8,7 +9,7 @@ use page::desktop::hover;
 use page::dom::{Element, Node};
 
 use super::{Answer, PageView, Parts};
-use crate::{Button, What};
+use crate::{Button, Content, What};
 
 /// How far the button is moved while it is down before it is no click, in the
 /// page's pixels.
@@ -27,6 +28,8 @@ enum Does {
     Waits,
     /// Selecting in a field.
     Selects,
+    /// Down on what is selected: moved, it is dragged out of the page.
+    Carries,
     /// A finger that moves.
     Moves,
     /// Held long, or taken: its lift does nothing.
@@ -104,7 +107,14 @@ impl PageView {
         }
         let writes = |element: &Element| element.is_field() && element.input_type() != "range";
         let field = under.and_then(|id| document.node(id)).and_then(Node::element);
-        self.down.does = if !touch && field.is_some_and(writes) {
+        let on_page = (&**document, self.viewport, &mut **fonts);
+        let carries = !touch
+            && count == 1
+            && self.editor.selected_text(document).is_some()
+            && self.editor.is_selected_at(on_page, at);
+        self.down.does = if carries {
+            Does::Carries
+        } else if !touch && field.is_some_and(writes) {
             self.editor.press((document, self.viewport, fonts), at, (count, false), now);
             Does::Selects
         } else {
@@ -124,8 +134,25 @@ impl PageView {
             self.dirty |= changed;
             return Answer { pointer: Some(pointer), ..Answer::default() };
         }
-        self.dragged(parts, at, now);
-        Answer::default()
+        let carried = self.carried(parts, at);
+        if carried.is_none() {
+            self.dragged(parts, at, now);
+        }
+        Answer { drag: carried, ..Answer::default() }
+    }
+
+    /// What was selected, once the button put down on it moved away: the
+    /// compositor has the button from here on, and tells nothing of its
+    /// release.
+    fn carried(&mut self, parts: &mut Parts<'_>, at: (f32, f32)) -> Option<Content> {
+        let from = self.down.from;
+        let far = (at.0 - from.0).hypot(at.1 - from.1) > self.still();
+        if self.down.does != Does::Carries || !far {
+            return None;
+        }
+        self.down.does = Does::Nothing;
+        parts.document.pressed = None;
+        self.editor.selected_text(parts.document).map(Content::text)
     }
 
     /// What is down moved to `at`.
@@ -133,7 +160,7 @@ impl PageView {
         let Parts { document, fonts, .. } = parts;
         let mut from = self.down.at;
         match self.down.does {
-            Does::Nothing | Does::Done => return,
+            Does::Nothing | Does::Done | Does::Carries => return,
             Does::Selects => {
                 self.dirty |= self.editor.drag((document, self.viewport, fonts), at, now);
                 return;
@@ -166,6 +193,10 @@ impl PageView {
             Does::Waits | Does::Selects => {
                 page::tap(document, self.viewport, fonts, self.down.from);
                 self.editor.follow(document, now);
+            }
+            Does::Carries => {
+                let from = self.down.from;
+                self.editor.press((document, self.viewport, fonts), from, (1, false), now);
             }
             Does::Moves => {
                 if self.drag.way().is_some() {

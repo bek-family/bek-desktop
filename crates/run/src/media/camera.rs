@@ -103,7 +103,9 @@ impl Camera {
             }
             _ => self.turn_off(),
         }
-        let hears = leave(Sense::Microphone) == Some(true);
+        // As on the phone, a video has its sound by the camera's leave, unless
+        // the microphone was refused by itself.
+        let hears = leave(Sense::Microphone) != Some(false);
         for ask in app.take_camera_asks() {
             self.does(app, ask, hears);
         }
@@ -246,10 +248,14 @@ impl On {
         let element = |name: &str| gst::ElementFactory::make(name).build().ok();
         // Most webcams give their large pictures as JPEGs only.
         let (decode, convert) = (element("decodebin3")?, element("videoconvert")?);
+        // Asked for no more than "anything", PipeWire finds no camera to give.
+        let kinds = ["video/x-raw", "image/jpeg"].map(gst::Structure::new_empty);
+        let pictures = element("capsfilter")?;
+        pictures.set_property("caps", gst::Caps::from_iter(kinds));
         let sink = sink(&last, waker.clone());
         let sink = sink.upcast_ref::<gst::Element>();
-        pipeline.add_many([&source, &decode, &convert, sink]).ok()?;
-        source.link(&decode).ok()?;
+        pipeline.add_many([&source, &pictures, &decode, &convert, sink]).ok()?;
+        gst::Element::link_many([&source, &pictures, &decode]).ok()?;
         convert.link(sink).ok()?;
         let into = convert.static_pad("sink")?;
         decode.connect_pad_added(move |_, pad| {

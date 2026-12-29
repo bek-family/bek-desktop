@@ -62,7 +62,12 @@ added=$(comm -13 <(systemctl --user show-environment | names) <(env | names))
 
 # shellcheck disable=SC2046 # each name is a word of its own
 systemctl --user import-environment $(env | names)
-systemctl --user --wait start bek-comp.service
+# A login ended from outside, its screen gone (GDM stopped, say), ends the
+# desktop too: the person's systemd may outlive it. A signal is heard at once
+# only while the shell itself waits.
+trap : HUP INT TERM
+systemctl --user --wait start bek-comp.service &
+wait $!
 status=$?
 
 systemctl --user stop bek-session.target

@@ -6,6 +6,7 @@ use std::time::Instant;
 use bek_protocol::Preferences;
 use bek_protocol::bus::Said;
 use bek_services::bluetooth::{Bluez, Question};
+use bek_services::cosmic::Keyboard;
 use bek_services::icons::Drawn;
 use bek_services::network::Network;
 use bek_services::notices::{self, Poster};
@@ -17,7 +18,7 @@ use bek_surface::words::{language_of, speak, t};
 use bek_surface::{Picture, Toplevel};
 use zbus::blocking::Connection;
 
-use super::{Shell, Shooting, WORDS, layouts, look_of};
+use super::{Shell, Shooting, WORDS, look_of};
 use crate::news::{self, News};
 use crate::pages::leave::Ask;
 use crate::pages::shoot::Shoot;
@@ -181,7 +182,7 @@ impl Shell {
         let now = self.state.preferences.clone();
         self.look = look_of(&now);
         self.fonts.set_text_scale(self.look.text);
-        (self.state.layouts, self.untold) = (layouts(), true);
+        (self.state.layouts, self.untold) = (Keyboard::read().called(), true);
         let language = language_of(&now.locale());
         if language != self.state.language {
             self.state.language = language;

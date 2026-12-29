@@ -68,6 +68,16 @@ impl Keyboard {
             .collect()
     }
 
+    /// Its layouts as a panel says them, two letters each: `en`, `uz`.
+    #[must_use]
+    pub fn called(&self) -> Vec<String> {
+        let name = |(layout, _): (String, String)| match layout.as_str() {
+            "us" | "gb" => "en".to_owned(),
+            _ => layout,
+        };
+        self.layouts().into_iter().map(name).collect()
+    }
+
     pub fn set_layouts(&mut self, layouts: &[(String, String)]) {
         let list = |of: fn(&(String, String)) -> &str| {
             layouts.iter().map(of).collect::<Vec<_>>().join(",")

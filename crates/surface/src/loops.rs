@@ -76,8 +76,10 @@ impl Loop {
         if wayland.has_events() {
             wait = Some(std::time::Duration::ZERO);
         }
-        self.inner.dispatch(wait, wayland).map_err(Error::Loop)?;
+        let turned = self.inner.dispatch(wait, wayland);
+        // Why the compositor went says more than that it did.
         wayland.is_there()?;
+        turned.map_err(Error::Loop)?;
         Ok(wayland.take_events())
     }
 }

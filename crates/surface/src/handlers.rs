@@ -141,7 +141,8 @@ impl OutputHandler for Wayland {
         self.tell(None, What::Outputs);
     }
 
-    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WlOutput) {
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
+        self.covered.retain(|own| *own != output);
         self.tell(None, What::Outputs);
     }
 }

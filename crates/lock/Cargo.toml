@@ -1,0 +1,30 @@
+[package]
+name = "bek-lock"
+description = "The Bek desktop's lock: a program of its own that covers every monitor, and one that watches for when it is to"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bek-lock"
+path = "src/main.rs"
+
+[dependencies]
+bek-protocol.workspace = true
+bek-sdk.workspace = true
+bek-services.workspace = true
+bek-surface.workspace = true
+image.workspace = true
+log.workspace = true
+render.workspace = true
+zbus.workspace = true
+env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+nonstick = "0.1"
+zeroize = "1"
+
+[lints]
+workspace = true

@@ -154,6 +154,27 @@ impl Power {
         });
     }
 
+    /// `told` called as the computer's lid is shut.
+    pub fn on_lid(&self, mut told: impl FnMut() + Send + 'static) {
+        let bus = self.battery.proxy.connection();
+        let Ok(upower) = Object::new(bus, UPOWER, "/org/freedesktop/UPower", UPOWER) else {
+            return;
+        };
+        let Ok(properties) = upower.by("org.freedesktop.DBus.Properties") else {
+            return;
+        };
+        aside("lid", move || {
+            let mut shut = false;
+            for _ in properties.proxy.receive_signal("PropertiesChanged").into_iter().flatten() {
+                let now = upower.get("LidIsClosed").unwrap_or(false);
+                if now && !std::mem::replace(&mut shut, now) {
+                    told();
+                }
+                shut = now;
+            }
+        });
+    }
+
     /// The session by its own path: `auto` tells of nothing.
     fn real_session(&self) -> Option<Object> {
         let id: String = self.session.as_ref()?.get("Id")?;

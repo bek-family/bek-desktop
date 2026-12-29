@@ -11,6 +11,7 @@ pub mod network;
 pub mod notices;
 pub mod notifying;
 pub mod object;
+pub mod person;
 pub mod place;
 pub mod players;
 pub mod portal;

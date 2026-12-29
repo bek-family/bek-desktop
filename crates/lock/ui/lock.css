@@ -1,0 +1,42 @@
+/* The lock: the same in both themes, white on the picture dimmed. */
+x-lock {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  box-sizing: border-box; width: 100vw; height: 100vh; padding: 12vh 24px 28px;
+  overflow: hidden; background: #0c3951; color: #ffffff;
+}
+x-lock > img { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; }
+x-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #06111780; }
+x-time, x-lock > x-ask, x-lock > x-foot { position: relative; }
+x-time { display: block; text-align: center; }
+x-time h1 { margin: 0; font-size: 96px; font-weight: 700; line-height: 104px; }
+x-time p { margin: 0; font-size: 20px; font-weight: 600; }
+x-lock > x-ask {
+  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 0;
+}
+x-lock > x-ask > b { font-size: 22px; font-weight: 700; }
+x-secret {
+  display: flex; flex-direction: row; align-items: center; gap: 12px; box-sizing: border-box;
+  width: 340px; height: 56px; padding: 0 7px 0 18px; border: 2px solid #ffffff59;
+  border-radius: 28px; background: #061117a6;
+}
+x-secret.wrong { border-color: #ffabb9; }
+x-secret > x-icon { font-size: 20px; opacity: 0.8; }
+x-secret > span { flex: 1; font-size: 15px; font-weight: 500; opacity: 0.8; }
+x-secret > x-dots {
+  position: static; display: flex; flex: 1; flex-direction: row; justify-content: flex-start;
+  gap: 6px; min-width: 0; overflow: hidden;
+}
+x-secret > x-dots > i { flex-shrink: 0; width: 9px; height: 9px; border-radius: 5px; background: #ffffff; }
+x-secret > button.filled {
+  flex-shrink: 0; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 20px;
+  border-color: transparent; background: #85ebd1; color: #063f39;
+}
+x-secret > button x-icon { font-size: 20px; }
+x-lock small { min-height: 20px; font-size: 14px; font-weight: 600; }
+x-lock > x-foot {
+  right: auto; bottom: auto; left: auto; display: flex; flex-direction: row; gap: 22px;
+  min-height: 24px; padding: 0; background: none; font-size: 14px; font-weight: 600;
+}
+x-lock x-hbox { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+x-lock x-foot x-icon { font-size: 20px; }

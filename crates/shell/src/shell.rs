@@ -172,15 +172,6 @@ fn look_of(preferences: &Preferences) -> Look {
     }
 }
 
-/// The keyboard's layouts as the panel says them, two letters each.
-fn layouts() -> Vec<String> {
-    let name = |(layout, _): (String, String)| match layout.as_str() {
-        "us" | "gb" => "en".to_owned(),
-        _ => layout,
-    };
-    Keyboard::read().layouts().into_iter().map(name).collect()
-}
-
 impl Shell {
     fn new(wayland: Wayland, post: Post) -> Self {
         let preferences = Preferences::read();
@@ -189,8 +180,14 @@ impl Shell {
         speak(language, &WORDS);
         let light = Power::light(Light::Screen);
         let now = jiff::Zoned::now().datetime();
-        let state =
-            State { preferences, language, light, now, layouts: layouts(), ..State::default() };
+        let state = State {
+            preferences,
+            language,
+            light,
+            now,
+            layouts: Keyboard::read().called(),
+            ..State::default()
+        };
         let shelf = Shelf::default();
         if let (Ok(mut alarms), Ok(mut contacts)) = (shelf.alarms.lock(), shelf.contacts.lock()) {
             *alarms = alarms::Alarms::read();

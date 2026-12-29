@@ -8,6 +8,7 @@ use smithay_client_toolkit::compositor::CompositorState;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::calloop::{self, LoopHandle};
 use smithay_client_toolkit::reexports::client::globals::{BindError, GlobalError, GlobalList};
+use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
 use smithay_client_toolkit::reexports::client::{ConnectError, Connection, QueueHandle};
 use smithay_client_toolkit::registry::RegistryState;
 use smithay_client_toolkit::seat::SeatState;
@@ -66,6 +67,8 @@ pub struct Wayland {
     pub(crate) layers: Option<LayerShell>,
     pub(crate) locks: SessionLockState,
     pub(crate) lock: Option<SessionLock>,
+    /// The monitors the lock covers.
+    pub(crate) covered: Vec<WlOutput>,
     pub(crate) activation: Option<ActivationState>,
     pub(crate) scales: Option<WpFractionalScaleManagerV1>,
     pub(crate) viewports: Option<WpViewporter>,
@@ -104,6 +107,7 @@ impl Wayland {
             layers: LayerShell::bind(globals, queue).ok(),
             locks: SessionLockState::new(globals, queue),
             lock: None,
+            covered: Vec::new(),
             activation: ActivationState::bind(globals, queue).ok(),
             scales: globals.bind(queue, 1..=1, Ours).ok(),
             viewports: globals.bind(queue, 1..=1, Ours).ok(),
@@ -151,7 +155,7 @@ impl Wayland {
     /// When the compositor has no lock.
     pub fn lock(&mut self) -> Result<(), Error> {
         let lock = self.locks.lock(&self.queue).map_err(|_| Error::Lacks("session-lock"))?;
-        self.lock = Some(lock);
+        (self.lock, self.covered) = (Some(lock), Vec::new());
         let outputs: Vec<_> = self.outputs.outputs().collect();
         for output in outputs {
             self.cover(&output);
@@ -160,11 +164,13 @@ impl Wayland {
     }
 
     /// A monitor covered by the lock.
-    pub(crate) fn cover(
-        &mut self,
-        output: &smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput,
-    ) {
+    pub(crate) fn cover(&mut self, output: &WlOutput) {
+        // A monitor there as the lock began is told of as a new one, too.
+        if self.covered.contains(output) {
+            return;
+        }
         if let Some(lock) = self.lock.clone() {
+            self.covered.push(output.clone());
             let surface = self.compositor.create_surface(&self.queue);
             let surface = lock.create_lock_surface(surface, output, &self.queue);
             self.keep(Role::Lock(surface), (0, 0), false);

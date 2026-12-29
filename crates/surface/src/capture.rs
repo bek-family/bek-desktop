@@ -207,14 +207,14 @@ impl Dispatch2<ExtImageCopyCaptureFrameV1, Wayland> for Ours {
 /// The objects that say nothing.
 macro_rules! silent {
     ($($module:ident::$object:ident),+) => {$(
-        impl Dispatch2<$object, Wayland> for Ours {
+        impl smithay_client_toolkit::dispatch2::Dispatch2<$object, $crate::Wayland> for Ours {
             fn event(
                 &self,
-                _: &mut Wayland,
+                _: &mut $crate::Wayland,
                 _: &$object,
                 _: $module::Event,
-                _: &Connection,
-                _: &QueueHandle<Wayland>,
+                _: &smithay_client_toolkit::reexports::client::Connection,
+                _: &smithay_client_toolkit::reexports::client::QueueHandle<$crate::Wayland>,
             ) {
             }
         }

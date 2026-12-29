@@ -1,0 +1,3 @@
+# The lock's screen asks for the same password as the login does.
+@include common-auth
+@include common-account

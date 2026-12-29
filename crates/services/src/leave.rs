@@ -85,13 +85,7 @@ fn chosen(identities: &[Identity]) -> Option<String> {
         users.filter_map(|(_, said)| said.get("uid")?.downcast_ref::<u32>().ok()).collect();
     let id = ids.iter().find(|id| **id == own).or(ids.first())?;
     let people = std::fs::read_to_string("/etc/passwd").ok()?;
-    name_of(&people, *id)
-}
-
-fn name_of(people: &str, id: u32) -> Option<String> {
-    let mut lines = people.lines().map(|line| line.split(':').collect::<Vec<_>>());
-    let line = lines.find(|line| line.get(2).and_then(|own| own.parse().ok()) == Some(id))?;
-    line.first().map(|name| (*name).to_owned())
+    crate::person::field_of(&people, *id, 0)
 }
 
 /// This session's agent begun, on the system's bus; what is asked is given to
@@ -195,12 +189,5 @@ mod tests {
         let again = b"PAM_PROMPT_ECHO_OFF Password: \nPAM_PROMPT_ECHO_OFF Password: \n";
         assert!(!talk(&again[..], &mut Vec::new(), "sir".to_owned()).unwrap());
         assert!(!talk(&b"FAILURE\n"[..], &mut Vec::new(), String::new()).unwrap());
-    }
-
-    #[test]
-    fn a_persons_name_is_found_by_their_number() {
-        let people = "root:x:0:0:root:/root:/bin/bash\nali:x:1000:1000:Ali:/home/ali:/bin/bash\n";
-        assert_eq!(name_of(people, 1000).as_deref(), Some("ali"));
-        assert_eq!(name_of(people, 7), None);
     }
 }

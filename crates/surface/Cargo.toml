@@ -1,0 +1,24 @@
+[package]
+name = "bek-surface"
+description = "A Bek page in a Wayland window: buffers, scale, input, the clipboard; and the pages of programs that draw their own"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+bek-sdk.workspace = true
+page.workspace = true
+render.workspace = true
+fluent-bundle.workspace = true
+log.workspace = true
+thiserror.workspace = true
+cosmic-protocols = { git = "https://github.com/pop-os/cosmic-protocols", rev = "c0cff4d", default-features = false, features = ["client"] }
+smithay-client-toolkit = "0.21"
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,56 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+# The compositor and the portal are programs of their own, under the GPL and
+# with their own toolchain: never built with these crates.
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/bek-family/bek-desktop"
+publish = false
+
+[workspace.dependencies]
+bek-surface = { path = "crates/surface" }
+bek-services = { path = "crates/services" }
+bek-protocol = { path = "crates/protocol" }
+# bek-sdk's `desktop` branch: the apps' host, their pages and the drawing.
+apphost = { package = "bek-apphost", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+bek-moving = { package = "bek-moving", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+bek-rtc = { package = "bek-rtc", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+bek-sdk = { package = "bek-sdk", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+package = { package = "bek-package", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+page = { package = "bek-page", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+render = { package = "bek-render", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+sound = { package = "bek-sound", git = "https://github.com/bek-family/bek-sdk", rev = "2eedf697d97bf4265695e3b1ee0114948e8c677d" }
+fluent-bundle = "0.16"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+log = "0.4"
+rustix = { version = "1", features = ["fs", "process", "system", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Pixel and layout arithmetic converts between integer and float sizes
+# all the time; each conversion is of a screen coordinate, far inside every
+# type's range.
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+too_many_lines = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

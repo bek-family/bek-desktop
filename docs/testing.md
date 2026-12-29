@@ -48,7 +48,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 
 ## Ma'lum kuzatuv
 
-Kamerada olingan ilk videolardan ikkitasi bo'sh chiqdi (615 bayt), keyingi 14 tasi butun. Sababi aniqlanmadi. Hozir rasmsiz video saqlanmaydi va log'ga yoziladi.
+Kamerada olingan ilk videolardan ikkitasi bo'sh chiqdi (615 bayt), keyingi 20 dan ortig'i butun. Sababi aniqlanmadi. Hozir rasmsiz video saqlanmaydi va log'ga yoziladi.
 
 ## Kompozitor yig'ilgach qilinadigan ish
 

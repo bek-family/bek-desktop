@@ -1,0 +1,7 @@
+[Unit]
+Description=What begins before the Bek session
+RefuseManualStart=yes
+StopWhenUnneeded=yes
+BindsTo=graphical-session-pre.target
+Before=graphical-session-pre.target
+Before=bek-session.target

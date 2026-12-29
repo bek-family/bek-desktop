@@ -1,0 +1,20 @@
+From: bek-family
+Subject: The portal has a name of its own on the bus
+
+A COSMIC installed beside has this portal too, by the name it had: two
+packages cannot own one D-Bus name's file, and each desktop's portal reads
+its own desktop's settings.
+
+diff --git a/src/main.rs b/src/main.rs
+index 1da5867..d74b0e3 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -26,7 +26,7 @@ mod subscription;
+ mod wayland;
+ mod widget;
+ 
+-static DBUS_NAME: &str = "org.freedesktop.impl.portal.desktop.cosmic";
++static DBUS_NAME: &str = "org.freedesktop.impl.portal.desktop.bek";
+ static DBUS_PATH: &str = "/org/freedesktop/portal/desktop";
+ 
+ const PORTAL_RESPONSE_SUCCESS: u32 = 0;

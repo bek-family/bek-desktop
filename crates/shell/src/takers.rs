@@ -34,7 +34,7 @@ fn takes(manifest: &Manifest, shared: &Shared) -> bool {
 #[must_use]
 pub fn of(shared: &Shared, from: &str, language: &str) -> Vec<(String, String, String)> {
     let mut found: Vec<Manifest> = Vec::new();
-    for folder in [folders::own_apps(), folders::SYSTEM_APPS.into()] {
+    for folder in [folders::own_apps(), folders::system_apps()] {
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let path = entry.path();
             if path.extension().is_none_or(|end| end != "wasm") {

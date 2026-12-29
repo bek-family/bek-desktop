@@ -1,0 +1,14 @@
+[Unit]
+Description=The Bek desktop's compositor
+BindsTo=bek-session.target
+Wants=bek-session-pre.target
+After=bek-session-pre.target
+Before=bek-session.target
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/bek-desktop/bek-comp
+Restart=no
+TimeoutStopSec=10
+# Nothing of this session is left for the next one to begin with.
+ExecStopPost=/usr/bin/systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY DCONF_PROFILE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP

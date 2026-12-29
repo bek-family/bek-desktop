@@ -87,7 +87,7 @@ fn offer(entry: Entry, language: &str) -> Option<Offer> {
         return None;
     }
     let own = version_in(&own_file(&manifest.name));
-    let system = PathBuf::from(folders::SYSTEM_APPS).join(format!("{}.wasm", manifest.name));
+    let system = folders::system_apps().join(format!("{}.wasm", manifest.name));
     let there = own.clone().or_else(|| version_in(&system));
     let standing = match there {
         None => Standing::New,

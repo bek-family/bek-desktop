@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Bek
+Comment=The Bek desktop
+Comment[uz]=Bek ish stoli
+Comment[ru]=Рабочий стол Bek
+Exec=/usr/bin/bek-session
+TryExec=/usr/bin/bek-session
+DesktopNames=Bek;GNOME

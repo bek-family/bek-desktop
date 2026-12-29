@@ -49,7 +49,7 @@ pub fn find(app: &str) -> Result<Package, PackageError> {
     }
     // The person's own is an update of the system's.
     let own = folders::own_apps().join(format!("{app}.wasm"));
-    let system = Path::new(folders::SYSTEM_APPS).join(format!("{app}.wasm"));
+    let system = folders::system_apps().join(format!("{app}.wasm"));
     let own = own.is_file().then(|| open(&own, Whose::Persons));
     match own {
         Some(Ok(package)) => Ok(package),

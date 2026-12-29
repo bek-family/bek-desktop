@@ -38,7 +38,7 @@ pub fn context(preferences: &Preferences) -> Context {
 /// The apps there are, for one that opens others or lists them.
 fn catalog(language: &str) -> Vec<CatalogEntry> {
     let mut entries: Vec<CatalogEntry> = Vec::new();
-    for folder in [folders::own_apps(), folders::SYSTEM_APPS.into()] {
+    for folder in [folders::own_apps(), folders::system_apps()] {
         for manifest in manifests(&folder) {
             if entries.iter().all(|entry| entry.source != manifest.name) {
                 entries.push(CatalogEntry {

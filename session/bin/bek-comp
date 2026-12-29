@@ -1,0 +1,9 @@
+#!/bin/sh
+# The compositor, reading Bek's settings: the desktop's from
+# /usr/share/bek-desktop, the person's from a folder of their own, so that a
+# COSMIC installed beside keeps its own.
+export XDG_DATA_DIRS="/usr/share/bek-desktop:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export HOST_XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/bek-desktop/compositor"
+export HOST_XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/bek-desktop/compositor"
+mkdir -p "$HOST_XDG_CONFIG_HOME" "$HOST_XDG_STATE_HOME"
+exec "${1:-/usr/lib/bek-desktop/cosmic-comp}"

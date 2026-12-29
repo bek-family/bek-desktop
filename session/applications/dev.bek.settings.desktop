@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Bek Settings
+Name[uz]=Bek sozlamalari
+Name[ru]=Настройки Bek
+Comment=Set up the Bek desktop
+Comment[uz]=Bek ish stolini sozlash
+Comment[ru]=Настройка рабочего стола Bek
+Exec=bek-settings
+Icon=dev.bek.settings
+Terminal=false
+StartupNotify=true
+Categories=Settings;
+OnlyShowIn=Bek;
+StartupWMClass=dev.bek.settings

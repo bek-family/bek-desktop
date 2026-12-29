@@ -128,13 +128,19 @@ impl Settings {
         };
         let scales = SCALES.map(|scale| (scale, format!("{scale}%")));
         let title = [head.maker.as_str(), head.model.as_str(), head.name.as_str()].join(" ");
-        vec![
+        let mut page = vec![
             Node::new("h3").text(title.trim().to_owned()),
             named(t("resolution"), sizes.iter().map(size).collect()),
-            named(t("rate"), head.modes.iter().filter(same).map(rate).collect()),
+        ];
+        let rates: Vec<Node<Msg>> = head.modes.iter().filter(same).map(rate).collect();
+        if !rates.is_empty() {
+            page.push(named(t("rate"), rates));
+        }
+        page.extend([
             chosen(t("scale"), &scales, head.scale, |scale| self.with(|head| head.scale = scale)),
             chosen(t("turned"), &turns(), head.turned, |way| self.with(|head| head.turned = way)),
-        ]
+        ]);
+        page
     }
 
     fn places(&self, head: &Head) -> Vec<Node<Msg>> {

@@ -150,7 +150,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (mut loops, wayland) = Loop::connect()?;
     let (post, inbox) = Post::new(loops.waker());
     let mut shell = Shell::new(wayland, post);
-    shell.begin();
+    shell.begin()?;
     loop {
         let until = shell.next_wake();
         for event in loops.wait(&mut shell.wayland, until)? {
@@ -203,17 +203,23 @@ impl Shell {
         }
     }
 
-    fn begin(&mut self) {
+    /// The surfaces laid, and the services followed.
+    ///
+    /// # Errors
+    ///
+    /// When another shell runs.
+    fn begin(&mut self) -> zbus::Result<()> {
         if !self.wayland.watch_toplevels() {
             log::warn!("the compositor does not tell of its windows");
         }
         if !self.wayland.watch_workspaces() {
             log::warn!("the compositor has no workspaces to tell of");
         }
-        self.connect();
+        self.connect()?;
         self.dress();
         news::read_programs(self.state.language, &self.post);
         self.lay();
+        Ok(())
     }
 
     /// A panel and a ground on each monitor there is, and on no other.

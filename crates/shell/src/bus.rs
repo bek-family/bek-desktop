@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use bek_protocol::Preferences;
 use bek_protocol::bus::{Act, SHELL, SHELL_PATH, Said, Shared};
 use zbus::blocking::Connection;
-use zbus::fdo;
+use zbus::fdo::{self, RequestNameFlags};
 use zbus::object_server::SignalEmitter;
 
 use crate::alarms::Alarms;
@@ -163,7 +163,8 @@ impl Shell {
 /// When there is one already.
 pub fn begin(session: &Connection, shelf: Arc<Shelf>, post: Post) -> zbus::Result<()> {
     session.object_server().at(SHELL_PATH, Shell { shelf, post })?;
-    session.request_name(SHELL)
+    // One that waited for its turn would be a second panel meanwhile.
+    session.request_name_with_flags(SHELL, RequestNameFlags::DoNotQueue.into()).map(drop)
 }
 
 /// Everyone told that something changed.

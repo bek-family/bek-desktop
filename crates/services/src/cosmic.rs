@@ -241,7 +241,7 @@ fn path(name: &str, key: &str) -> PathBuf {
 /// desktop's.
 #[must_use]
 pub fn read<T: DeserializeOwned>(name: &str, key: &str) -> Option<T> {
-    let usual = path_in(Path::new(folders::DEFAULTS), name, key);
+    let usual = path_in(&folders::defaults(), name, key);
     let text = fs::read_to_string(path(name, key)).or_else(|_| fs::read_to_string(usual)).ok()?;
     ron::from_str(&text).map_err(|error| log::warn!("{name} {key}: {error}")).ok()
 }

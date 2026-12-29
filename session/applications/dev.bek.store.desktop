@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Bek Store
+Name[uz]=Bek doʻkoni
+Name[ru]=Магазин Bek
+Comment=Install and update Bek apps
+Comment[uz]=Bek ilovalarini oʻrnatish va yangilash
+Comment[ru]=Установка и обновление приложений Bek
+Exec=bek-settings store
+Icon=dev.bek.store
+Terminal=false
+StartupNotify=true
+Categories=Settings;
+OnlyShowIn=Bek;

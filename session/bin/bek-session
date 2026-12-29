@@ -1,0 +1,49 @@
+#!/bin/bash
+# The Bek session, from the login to the logout: what `bek.desktop` runs.
+# `bek-session --log-out` ends the one that runs.
+set -u
+
+if [ "${1:-}" = "--log-out" ]; then
+	exec systemctl --user --no-block stop bek-session.target
+fi
+
+# What a session before this one left failed would keep this one from
+# beginning.
+systemctl --user reset-failed 'bek-*' 2>/dev/null
+
+# The login's own shell settings, as every session has them: PATH, the
+# person's locale.
+if [ -r /etc/profile ]; then
+	set +u
+	. /etc/profile
+	set -u
+fi
+
+# Named as GNOME too, for programs that know what to do there only: Chrome
+# and VS Code keep their passwords in the keyring by it.
+export XDG_CURRENT_DESKTOP=Bek:GNOME
+export XDG_SESSION_DESKTOP=bek
+export XDG_SESSION_TYPE=wayland
+# GNOME's settings are read, and never written: this session's are a layer
+# over them.
+export DCONF_PROFILE=/usr/share/bek-desktop/dconf-profile
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-xdgdesktopportal}"
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT="${ELECTRON_OZONE_PLATFORM_HINT:-auto}"
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+# What this session adds to the person's systemd, to be taken out of it as
+# the session ends: the next one, GNOME's perhaps, begins without it.
+names() { cut -d= -f1 | grep -E '^[A-Za-z_][A-Za-z0-9_]*$' | sort -u; }
+added=$(comm -13 <(systemctl --user show-environment | names) <(env | names))
+
+# shellcheck disable=SC2046 # each name is a word of its own
+systemctl --user import-environment $(env | names)
+systemctl --user --wait start bek-comp.service
+status=$?
+
+systemctl --user stop bek-session.target
+# shellcheck disable=SC2086
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY $added
+exit "$status"

@@ -1,0 +1,9 @@
+[Unit]
+Description=The Bek session
+StopWhenUnneeded=yes
+BindsTo=graphical-session.target
+Before=graphical-session.target
+Wants=bek-shell.service bek-lock.service
+Wants=gnome-keyring-daemon.service
+Wants=xdg-desktop-autostart.target
+Before=xdg-desktop-autostart.target

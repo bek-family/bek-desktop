@@ -32,21 +32,24 @@ const MOST: usize = 100;
 
 impl Shell {
     /// The buses reached, and each service that is there.
-    pub(super) fn connect(&mut self) {
+    ///
+    /// # Errors
+    ///
+    /// When another shell has the session's.
+    pub(super) fn connect(&mut self) -> zbus::Result<()> {
         match Connection::session() {
-            Ok(session) => self.join_session(session),
+            Ok(session) => self.join_session(session)?,
             Err(error) => log::error!("no session bus: {error}"),
         }
         match Connection::system() {
             Ok(system) => self.join_system(&system),
             Err(error) => log::warn!("no system bus: {error}"),
         }
+        Ok(())
     }
 
-    fn join_session(&mut self, session: Connection) {
-        if let Err(error) = bus::begin(&session, self.shelf.clone(), self.post.clone()) {
-            log::error!("another shell has the bus: {error}");
-        }
+    fn join_session(&mut self, session: Connection) -> zbus::Result<()> {
+        bus::begin(&session, self.shelf.clone(), self.post.clone())?;
         let post = self.post.clone();
         let notifying = Notifying::begin(&session, move |news| post.put(News::Notice(news)));
         self.services.notifying =
@@ -66,6 +69,7 @@ impl Shell {
         news::follow_session(&session, tray.clone(), &self.post);
         self.services.tray = tray;
         self.services.session = Some(session);
+        Ok(())
     }
 
     fn join_system(&mut self, system: &Connection) {

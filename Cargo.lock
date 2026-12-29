@@ -5960,7 +5960,7 @@ version = "0.1.0"
 dependencies = [
  "bek-package",
  "bek-protocol",
- "serde_json",
+ "image",
 ]
 
 [[package]]

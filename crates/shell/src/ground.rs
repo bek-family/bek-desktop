@@ -1,7 +1,7 @@
 //! What is behind the windows: a picture on each monitor, as large as it is
 //! there, drawn once and then no more held by the shell.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bek_protocol::folders;
 use bek_services::icons::{Drawn, premultiplied};
@@ -63,7 +63,7 @@ impl Ground {
 
 /// The picture for a monitor of `size` read, on a thread of its own.
 pub fn paint(wallpaper: Option<&PathBuf>, size: (u32, u32), post: &Post) {
-    let own = Path::new(folders::DEFAULTS).join("wallpaper.jpg");
+    let own = folders::defaults().join("wallpaper.jpg");
     let paths = [wallpaper.cloned(), Some(own)];
     let post = post.clone();
     bek_services::aside("wallpaper", move || {

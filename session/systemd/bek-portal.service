@@ -1,0 +1,11 @@
+[Unit]
+Description=The Bek desktop's portal
+PartOf=graphical-session.target
+After=bek-comp.service
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.bek
+ExecStart=/usr/lib/bek-desktop/bek-comp /usr/lib/bek-desktop/xdg-desktop-portal-cosmic
+Restart=on-failure
+Slice=session.slice

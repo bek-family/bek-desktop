@@ -52,7 +52,20 @@ impl ShmHandler for Wayland {
     }
 }
 
+/// What a monitor has besides its windows: the panel, a window's frame, and
+/// some of the ground.
+const AROUND: u32 = 120;
+
 impl Wayland {
+    /// The largest a window may be on every monitor, for a compositor that
+    /// does not say.
+    fn room(&self) -> Option<(u32, u32)> {
+        let sizes = self.outputs().into_iter().map(|output| output.size);
+        let sizes = sizes.filter(|(width, height)| *width > 0 && *height > 0);
+        let least = sizes.reduce(|one, other| (one.0.min(other.0), one.1.min(other.1)))?;
+        Some((least.0.unsigned_abs(), least.1.unsigned_abs().saturating_sub(AROUND)))
+    }
+
     /// The compositor gave `id` a size; 0 leaves a side to it.
     fn sized(&mut self, id: Option<SurfaceId>, (width, height): (u32, u32)) {
         let Some(id) = id else {
@@ -167,7 +180,13 @@ impl WindowHandler for Wayland {
             surface.fullscreen = configure.is_fullscreen();
         }
         let (width, height) = configure.new_size;
-        self.sized(id, (width.map_or(0, u32::from), height.map_or(0, u32::from)));
+        // Left to it, it is as large as it asked to be, where there is room.
+        let room =
+            configure.suggested_bounds.or_else(|| self.room()).unwrap_or((u32::MAX, u32::MAX));
+        let wanted = id.and_then(|id| self.surfaces.get(&id)).map_or(room, |it| it.wanted);
+        let width = width.map_or(wanted.0.min(room.0), u32::from);
+        let height = height.map_or(wanted.1.min(room.1), u32::from);
+        self.sized(id, (width, height));
     }
 }
 

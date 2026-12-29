@@ -1,0 +1,13 @@
+[Unit]
+Description=The Bek desktop's lock
+PartOf=bek-session.target
+After=bek-comp.service bek-shell.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/bek-lock --watch
+Restart=always
+RestartSec=300ms
+Slice=session.slice
+# A lock that covers the screen stays, should what began it fall.
+KillMode=process

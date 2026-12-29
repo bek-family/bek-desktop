@@ -4,11 +4,11 @@ use std::env;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-/// The apps the desktop comes with, every person's.
-pub const SYSTEM_APPS: &str = "/usr/share/bek/apps";
-/// What the desktop comes with that is no program: the compositor's settings
-/// as they are first.
-pub const DEFAULTS: &str = "/usr/share/bek-desktop";
+/// The apps the desktop comes with, every person's; and what it comes with
+/// that is no program: the compositor's settings as they are first, the
+/// picture behind the windows.
+const SYSTEM_APPS: &str = "/usr/share/bek/apps";
+const DEFAULTS: &str = "/usr/share/bek-desktop";
 /// The folders of the shared files as the phone has them, each with the
 /// name the person's own has in `user-dirs.dirs`.
 pub const SHARED: [(&str, &str); 5] = [
@@ -29,6 +29,19 @@ pub fn home() -> PathBuf {
 fn base(variable: &str, other: &str) -> PathBuf {
     let named = env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute());
     named.unwrap_or_else(|| home().join(other))
+}
+
+/// The folder of the apps the desktop comes with; `BEK_SYSTEM_APPS` names
+/// another, for the desktop run from its sources.
+#[must_use]
+pub fn system_apps() -> PathBuf {
+    env::var_os("BEK_SYSTEM_APPS").map_or_else(|| PathBuf::from(SYSTEM_APPS), PathBuf::from)
+}
+
+/// The folder of what else it comes with; `BEK_DEFAULTS` names another.
+#[must_use]
+pub fn defaults() -> PathBuf {
+    env::var_os("BEK_DEFAULTS").map_or_else(|| PathBuf::from(DEFAULTS), PathBuf::from)
 }
 
 /// Every program's settings of the person's.

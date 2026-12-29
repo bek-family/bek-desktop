@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.bek
+Exec=/bin/false
+SystemdService=bek-portal.service

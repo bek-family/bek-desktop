@@ -10,7 +10,7 @@ use nonstick::{
 };
 use zeroize::Zeroizing;
 
-/// The rules a password is checked by: `/etc/pam.d/bek-lock`.
+/// The rules a password is checked by: `/usr/lib/pam.d/bek-lock`.
 const SERVICE: &str = "bek-lock";
 
 /// Whoever PAM asks: it is told the password, and nothing else.

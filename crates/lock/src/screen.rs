@@ -2,7 +2,7 @@
 //! and the screen given back once it is right.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -172,7 +172,7 @@ impl Screen {
     /// The person's picture for a monitor of `size` read on a thread of its
     /// own: the monitor is covered before it is there.
     fn paint(&self, id: SurfaceId, size: (u32, u32)) {
-        let own = Path::new(folders::DEFAULTS).join("wallpaper.jpg");
+        let own = folders::defaults().join("wallpaper.jpg");
         let paths: Vec<PathBuf> = self.preferences.wallpaper.iter().cloned().chain([own]).collect();
         let put = self.put();
         aside("the ground", move || {

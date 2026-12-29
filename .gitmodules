@@ -1,0 +1,8 @@
+[submodule "vendor/cosmic-comp"]
+	path = vendor/cosmic-comp
+	url = https://github.com/pop-os/cosmic-comp
+	shallow = true
+[submodule "vendor/xdg-desktop-portal-cosmic"]
+	path = vendor/xdg-desktop-portal-cosmic
+	url = https://github.com/pop-os/xdg-desktop-portal-cosmic
+	shallow = true

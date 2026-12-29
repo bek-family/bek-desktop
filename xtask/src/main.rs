@@ -13,13 +13,19 @@
 //! - `deb`: the package.
 
 mod apps;
+mod deb;
+mod nested;
+mod test;
+mod vendor;
+mod vm;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-const USAGE: &str = "usage: cargo xtask check | apps | build | comp | nested | test | vm | deb";
+const USAGE: &str =
+    "usage: cargo xtask check | apps | build | comp | nested | test [--write] | vm | deb";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -27,6 +33,13 @@ fn main() -> ExitCode {
     let result = match arguments[..] {
         ["check"] => check(),
         ["apps"] => apps::build().map(|folder| println!("{}", folder.display())),
+        ["build"] => deb::programs(),
+        ["comp"] => vendor::build(),
+        ["nested"] => nested::run_desktop(),
+        ["test"] => test::run_all(false),
+        ["test", "--write"] => test::run_all(true),
+        ["vm"] => vm::boot(),
+        ["deb"] => deb::build().map(|package| println!("{}", package.display())),
         _ => Err(USAGE.into()),
     };
     match result {

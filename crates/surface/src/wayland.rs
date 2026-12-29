@@ -17,6 +17,7 @@ use smithay_client_toolkit::shell::wlr_layer::LayerShell;
 use smithay_client_toolkit::shell::xdg::XdgShell;
 use smithay_client_toolkit::shm::Shm;
 use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1;
+use wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibitor_v1::ZwpKeyboardShortcutsInhibitorV1;
 use wayland_protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 
 use crate::capture::Capture;
@@ -82,6 +83,7 @@ pub struct Wayland {
     pub(crate) idle: Idle,
     pub(crate) capture: Capture,
     pub(crate) heads: Heads,
+    pub(crate) inhibitor: Option<ZwpKeyboardShortcutsInhibitorV1>,
     pub(crate) surfaces: BTreeMap<SurfaceId, Surface>,
     pub(crate) last_id: u32,
     events: Vec<Event>,
@@ -121,6 +123,7 @@ impl Wayland {
             idle: Idle::default(),
             capture: Capture::default(),
             heads: Heads::default(),
+            inhibitor: None,
             surfaces: BTreeMap::new(),
             last_id: 0,
             events: Vec::new(),

@@ -614,6 +614,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "bek-settings"
+version = "0.1.0"
+dependencies = [
+ "bek-protocol",
+ "bek-render",
+ "bek-sdk",
+ "bek-services",
+ "bek-surface",
+ "env_logger",
+ "image",
+ "log",
+ "zbus",
+]
+
+[[package]]
 name = "bek-shell"
 version = "0.1.0"
 dependencies = [

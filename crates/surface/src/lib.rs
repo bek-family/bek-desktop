@@ -12,6 +12,7 @@ mod event;
 mod handlers;
 mod heads;
 mod idle;
+mod inhibit;
 mod input;
 mod keys;
 mod latin;

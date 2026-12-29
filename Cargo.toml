@@ -50,6 +50,8 @@ cast_possible_wrap = "allow"
 cast_precision_loss = "allow"
 cast_sign_loss = "allow"
 too_many_lines = "warn"
+# Names are words, and words are alike: `size` and `side`.
+similar_names = "allow"
 
 [profile.release]
 lto = "thin"

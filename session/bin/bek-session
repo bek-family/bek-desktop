@@ -1,10 +1,29 @@
 #!/bin/bash
 # The Bek session, from the login to the logout: what `bek.desktop` runs.
-# `bek-session --log-out` ends the one that runs.
+# `bek-session --log-out` ends the one that runs; `bek-session --own
+# <command>` is how the compositor starts a program: with the person's own
+# folders again, in place of those `bek-comp` gave the compositor.
 set -u
 
 if [ "${1:-}" = "--log-out" ]; then
 	exec systemctl --user --no-block stop bek-session.target
+fi
+
+if [ "${1:-}" = "--own" ]; then
+	shift
+	if [ -n "${BEK_OWN:-}" ]; then
+		for name in DATA_DIRS CONFIG_HOME STATE_HOME; do
+			own="BEK_OWN_$name"
+			if [ -n "${!own:-}" ]; then
+				export "XDG_$name=${!own}"
+			else
+				unset "XDG_$name"
+			fi
+			unset "$own"
+		done
+		unset BEK_OWN
+	fi
+	exec "$@"
 fi
 
 # What a session before this one left failed would keep this one from

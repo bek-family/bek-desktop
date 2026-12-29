@@ -1,9 +1,27 @@
 #!/bin/sh
 # The compositor, reading Bek's settings: the desktop's from
 # /usr/share/bek-desktop, the person's from a folder of their own, so that a
-# COSMIC installed beside keeps its own.
-export XDG_DATA_DIRS="/usr/share/bek-desktop:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-export HOST_XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/bek-desktop/compositor"
-export HOST_XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/bek-desktop/compositor"
-mkdir -p "$HOST_XDG_CONFIG_HOME" "$HOST_XDG_STATE_HOME"
-exec "${1:-/usr/lib/bek-desktop/cosmic-comp}"
+# COSMIC installed beside keeps its own. `bek-comp <program>` runs another
+# that reads them: the portal.
+#
+# The settings' library knows no folder but XDG's, so the whole of this
+# program's is moved. What the compositor starts gets the person's own back
+# by `bek-session --own`.
+if [ -z "${BEK_OWN+x}" ]; then
+	export BEK_OWN=1 BEK_OWN_DATA_DIRS="${XDG_DATA_DIRS-}"
+	export BEK_OWN_CONFIG_HOME="${XDG_CONFIG_HOME-}" BEK_OWN_STATE_HOME="${XDG_STATE_HOME-}"
+fi
+own="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_DIRS="${BEK_DEFAULTS:-/usr/share/bek-desktop}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_HOME="$own/bek-desktop/compositor"
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/bek-desktop/compositor"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
+# The person's keyboard layouts and the names of their folders are read there
+# too, by both.
+for name in xkb user-dirs.dirs; do
+	if [ -e "$own/$name" ] && [ ! -e "$XDG_CONFIG_HOME/$name" ]; then
+		ln -sfn "$own/$name" "$XDG_CONFIG_HOME/$name"
+	fi
+done
+[ $# -gt 0 ] || set -- /usr/lib/bek-desktop/cosmic-comp
+exec "$@"

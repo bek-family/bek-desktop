@@ -15,7 +15,8 @@ const PROGRAMS: [&str; 4] = ["bek-run", "bek-shell", "bek-settings", "bek-lock"]
 /// What the programs run besides the libraries they are linked with, all of
 /// it in Ubuntu's own archive; `libegl1`, Mesa's drivers and `Xwayland` are
 /// the compositor's, which looks for them as it begins.
-const DEPENDS: [&str; 26] = [
+const DEPENDS: [&str; 27] = [
+    "adwaita-icon-theme",
     "dbus-user-session",
     "dconf-gsettings-backend",
     "fonts-noto-color-emoji",

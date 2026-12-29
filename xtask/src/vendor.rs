@@ -60,9 +60,12 @@ fn prepare(name: &str) -> Result<PathBuf> {
     Ok(sources)
 }
 
-/// Both programs built, as they are shipped.
-pub fn build() -> Result<()> {
-    for name in PROGRAMS {
+/// The programs built as they are shipped: the `only` one, or both.
+pub fn build(only: Option<&str>) -> Result<()> {
+    if let Some(unknown) = only.filter(|name| !PROGRAMS.contains(name)) {
+        return Err(format!("{unknown} is none of {}", PROGRAMS.join(", ")).into());
+    }
+    for name in PROGRAMS.into_iter().filter(|name| only.is_none_or(|only| only == *name)) {
         let sources = prepare(name)?;
         let mut cargo = Command::new("cargo");
         cargo.current_dir(sources).args(["build", "--release", "--locked"]);

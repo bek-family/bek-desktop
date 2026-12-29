@@ -39,9 +39,7 @@ impl App for Shoot {
     type Msg = Option<(f32, f32)>;
 
     fn view(&self) -> Node<Self::Msg> {
-        let (width, height) = self.size;
-        let picture = self.desk.art.picture(&self.screen, width.max(height), "crop");
-        let picture = picture.attr("width", width.to_string()).attr("height", height.to_string());
+        let picture = self.desk.art.sized(&self.screen, self.size, "crop");
         let page = Node::new("x-shoot").child(picture);
         let page = match self.drawn() {
             None => page

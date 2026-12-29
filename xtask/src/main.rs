@@ -25,7 +25,7 @@ use std::process::{Command, ExitCode};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const USAGE: &str =
-    "usage: cargo xtask check | apps | build | comp | nested | test [--write] | vm | deb";
+    "usage: cargo xtask check | apps | build | comp [name] | nested | test [--write] | vm | deb";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -34,7 +34,8 @@ fn main() -> ExitCode {
         ["check"] => check(),
         ["apps"] => apps::build().map(|folder| println!("{}", folder.display())),
         ["build"] => deb::programs(),
-        ["comp"] => vendor::build(),
+        ["comp"] => vendor::build(None),
+        ["comp", name] => vendor::build(Some(name)),
         ["nested"] => nested::run_desktop(),
         ["test"] => test::run_all(false),
         ["test", "--write"] => test::run_all(true),

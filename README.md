@@ -41,7 +41,8 @@ sudo apt install build-essential pkg-config git libpam0g-dev libxkbcommon-dev \
   libwayland-dev libudev-dev libseat-dev libinput-dev libgbm-dev libegl-dev \
   libdisplay-info-dev libpixman-1-dev libsystemd-dev libpipewire-0.3-dev \
   libclang-dev dpkg-dev
-cargo xtask comp   # the compositor and the portal, from their pinned commits
+cargo xtask comp   # the compositor and the portal, from their pinned commits;
+                   # `comp cosmic-comp` is one of them alone
 cargo xtask deb    # everything, as one package: target/deb/
 ```
 

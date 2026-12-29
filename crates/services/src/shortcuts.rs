@@ -120,7 +120,8 @@ impl Keys {
 #[must_use]
 pub fn all() -> Vec<Shortcut> {
     let act = |act: &str| Does::Spawn(format!("bek-shell do {act}"));
-    let run = |command: &str| Does::Spawn(command.to_owned());
+    // The compositor's own folders are not the person's programs'.
+    let run = |command: &str| Does::Spawn(format!("bek-session --own {command}"));
     let listed = [
         ("launcher", "Super", act("launcher")),
         ("switch-windows", "Alt+Tab", act("switch-next")),

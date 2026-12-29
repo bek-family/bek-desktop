@@ -35,6 +35,14 @@ impl Art {
     /// The picture `name` as a square of `side` of the page's pixels; while
     /// it is not there, or when there is none, the icon `instead`.
     pub fn picture<M>(&self, name: &str, side: u32, instead: &str) -> Node<M> {
+        self.sized(name, (side, side), instead)
+    }
+
+    /// The same as a box of its own shape: the whole picture in it.
+    pub fn sized<M>(&self, name: &str, size: (u32, u32), instead: &str) -> Node<M> {
+        let (width, height) = size;
+        let side = width.max(height);
+        let style = format!("width:{width}px;height:{height}px");
         let scale = self.scale.get().max(1.0);
         let named = Named { name: name.to_owned(), side: (side as f32 * scale).ceil() as u32 };
         let known = self.on_page.borrow().get(&named).copied();
@@ -44,10 +52,8 @@ impl Art {
         if let Some(number) = known.flatten() {
             return Node::new("img")
                 .attr("src", number.to_string())
-                .attr("width", side.to_string())
-                .attr("height", side.to_string());
+                .attr("style", format!("{style};object-fit:contain"));
         }
-        let style = format!("width:{side}px;height:{side}px");
         Node::new("x-tile").class("none").attr("style", style).child(icon(instead))
     }
 

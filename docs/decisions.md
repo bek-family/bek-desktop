@@ -6,17 +6,17 @@ Reja: "Bek Desktop" ish topshirig'i. Bu yerda uning 11-bo'limidagi savollarning 
 
 ### Kompozitor sozlamalari qayerdan o'qiladi
 
-**Javob:** `cosmic-config` tizim sozlamalarini `XDG_DATA_DIRS` dagi papkalarning `cosmic/<nom>/v<versiya>/<kalit>` yo'lidan, foydalanuvchinikini `HOST_XDG_CONFIG_HOME` (bo'lmasa `XDG_CONFIG_HOME`) dan o'qiydi. Ikkalasini ham faqat bitta jarayonga berish mumkin.
+**Javob:** `cosmic-config` tizim sozlamalarini `XDG_DATA_DIRS` dagi papkalarning `cosmic/<nom>/v<versiya>/<kalit>` yo'lidan o'qiydi. Foydalanuvchinikini `XDG_CONFIG_HOME` dan, holat fayllarini `XDG_STATE_HOME` dan oladi. Ularni faqat bitta jarayonga berish mumkin.
 
-**Qaror:** `/usr/lib/bek-desktop/bek-comp` o'ramasi kompozitor va portalga quyidagilarni beradi, sessiyadagi boshqa dasturlar bu o'zgaruvchilarni ko'rmaydi:
+Avval manba kodidan `HOST_XDG_CONFIG_HOME` ishlaydi deb o'ylangan edi. Yig'ilgan kompozitorda `strace` buni rad etdi: u faqat Flatpak ichida o'qiladi (`FLATPAK_ID` bo'lsa), kompozitor esa `~/.config/cosmic` ga yozib qo'ydi.
+
+**Qaror:** `/usr/lib/bek-desktop/bek-comp` o'ramasi kompozitor va portalga quyidagilarni beradi:
 
 - `XDG_DATA_DIRS=/usr/share/bek-desktop:…`
-- `HOST_XDG_CONFIG_HOME=~/.config/bek-desktop/compositor`
-- `HOST_XDG_STATE_HOME=~/.local/state/bek-desktop/compositor`
+- `XDG_CONFIG_HOME=~/.config/bek-desktop/compositor`
+- `XDG_STATE_HOME=~/.local/state/bek-desktop/compositor`
 
-Shu sabab yonida haqiqiy COSMIC o'rnatilgan bo'lsa, ikkalasining sozlamalari aralashmaydi.
-
-**Holati:** manba kodidan aniqlangan (`cosmic-comp` b90ed7e). Yig'ilgan kompozitor bilan hali tekshirilmagan.
+Kompozitor yorliq bilan ochadigan dasturga bu qiymatlar o'tib ketmasligi kerak. Shu sabab terminal, fayllar, sozlamalar va qulf `bek-session --own <buyruq>` orqali ochiladi, u foydalanuvchining o'z qiymatlarini qaytaradi. Foydalanuvchining `xkb` papkasi va `user-dirs.dirs` fayliga havola qo'yiladi. Yonida haqiqiy COSMIC bo'lsa, sozlamalar aralashmaydi.
 
 Mavzu fayllari formati **v2** (`com.system76.CosmicTheme.{Light,Dark}/v2`), qolganlari v1.
 
@@ -24,20 +24,22 @@ Mavzu fayllari formati **v2** (`com.system76.CosmicTheme.{Light,Dark}/v2`), qolg
 
 **Qaror:** `XDG_CURRENT_DESKTOP=Bek:GNOME`.
 
-- Chrome, VS Code va boshqa Electron dasturlar parol omborini shu ro'yxatdan tanlaydi. `GNOME` bo'lsa, `gnome-keyring` ishlatiladi.
+- Chrome va VS Code (Electron) parol omborini shu ro'yxatdan tanlaydi. Ikkalasi ham birinchi ochilishda `gnome-keyring` dan yangi ombor so'radi, ya'ni parollar o'sha yerda saqlanadi.
 - Birinchi nom `Bek` bo'lgani uchun `xdg-desktop-portal` `bek-portals.conf` ni oladi: `default=bek;gtk;`, `Secret=gnome-keyring`.
+- Ikkinchi nom sabab bizda yo'q oltita interfeysga (Background, Clipboard, GlobalShortcuts, InputCapture, Usb, Wallpaper) GNOME portali tanlanib qolar edi. U GNOME Shell'siz ishlamaydi, shuning uchun ular `none` qilib qo'yildi.
 - `gnome-keyring` ning avtomatik ishga tushish yozuvlari ham `OnlyShowIn=GNOME` bilan yozilgan, ular endi ishlaydi. Ubuntu'ning boshqa autostart yozuvlari ko'rib chiqildi: GNOME uchun yozilganlardan faqat keyring va (yoqilgan bo'lsa) Orca ishga tushadi.
 - Dasturlar ro'yxati faqat birinchi nomga qaraydi. Aks holda GNOME Sozlamalari ham ko'rinib qolar edi, u esa bu sessiyada ishlamaydi.
 
-**Patch:** portal o'zini D-Bus'da `org.freedesktop.impl.portal.desktop.cosmic` deb ataydi. Shu nomda qolsa, bizning paket haqiqiy COSMIC paketi bilan bitta faylni talashadi. `vendor/patches/xdg-desktop-portal-cosmic/0001-a-name-of-its-own.patch` nomni `….desktop.bek` ga almashtiradi. Patch bitta qator.
-
-**Holati:** patch belgilangan commit'ga toza tushadi. Yig'ilgan portal, Chrome va VS Code bilan tekshirilmagan.
+**Patch:** portal o'zini D-Bus'da `org.freedesktop.impl.portal.desktop.cosmic` deb ataydi. Shu nomda qolsa, bizning paket haqiqiy COSMIC paketi bilan bitta faylni talashadi. `vendor/patches/xdg-desktop-portal-cosmic/0001-a-name-of-its-own.patch` nomni `….desktop.bek` ga almashtiradi. Patch bitta qator, boshqa patch yo'q.
 
 ### Oyna ramkalari
 
-**Qaror:** ranglar va radiuslar Bek tokenlaridan yasalgan COSMIC mavzusi orqali beriladi (`vendor/theme` generatori), faol oyna chizig'i aksent rangida. Kompozitorga patch kiritilmadi.
+**Javob:** mos keladi, patch kerak emas. Sarlavha foni, burchak radiusi va faol oyna chizig'i Bek tokenlaridan yasalgan mavzudan (`vendor/theme` generatori) olinadi, yorug' mavzu va aksent darhol almashadi. Fayl tanlash va ekran ulashish oynalari ham shu mavzuda.
 
-**Holati:** ko'rinishi solishtirilmagan, chunki buning uchun yig'ilgan kompozitor kerak.
+Ikki narsa sozlandi:
+
+- Ramka tugmalarining rasmi COSMIC'ning o'z ikonka to'plamidan olinadi, u Ubuntu arxivida yo'q va tugmalar ko'rinmay qolgan edi. Mavzuda `icon_theme` endi `Adwaita`, paket `adwaita-icon-theme` ga bog'langan.
+- Ish stollari odatda vertikal, `Super+Ctrl+chap/o'ng` esa faqat gorizontal joylashuvda ishlaydi. Boshlang'ich qiymat gorizontal.
 
 ### 4K monitorda chizish
 
@@ -69,6 +71,7 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 
 ## Sessiya
 
+- `cargo xtask nested` kompozitorga buyruq bermaydi: buyruq bilan ishga tushsa, u "kiosk" rejimiga o'tadi va hamma yorliqni o'chiradi. Ekran nomlari alohida runtime papkadan topiladi.
 - `bek-shell` va `bek-lock` alohida systemd xizmatlari, `Restart=always`. Bittasi yiqilsa, oynalar joyida qoladi.
 - Ikkinchi `bek-shell` ishga tushsa, darhol tugaydi, ikkita panel chiqmaydi.
 - Parol alohida, darhol tugaydigan jarayonda tekshiriladi. Qulf jarayoni o'ldirilsa, ekran qulflangan qoladi va qulf qayta ochiladi.

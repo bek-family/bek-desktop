@@ -16,6 +16,7 @@ pub mod portal;
 pub mod power;
 pub mod programs;
 pub mod sound;
+pub mod tones;
 pub mod tray;
 
 /// Why a service did not do what it was asked.

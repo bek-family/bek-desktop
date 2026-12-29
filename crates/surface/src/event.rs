@@ -3,7 +3,7 @@
 
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
-use crate::Content;
+use crate::{Content, Picture};
 
 /// A window, a panel or a lock's screen of a program.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -129,6 +129,18 @@ pub enum What {
     /// The windows open, or the workspaces, are others.
     Toplevels,
     Workspaces,
+    /// Another of the keyboard's layouts types.
+    Layout,
+    /// Nobody was there for one of the whiles watched, or someone is back.
+    Idle {
+        which: usize,
+        on: bool,
+    },
+    /// The picture asked for came, or could not be taken.
+    Captured(Option<std::sync::Arc<Picture>>),
+    /// The monitors are set otherwise; and whether what was asked for is.
+    Heads,
+    HeadsSet(bool),
     /// The screen is locked, and the lock's surfaces are shown.
     Locked,
     /// The compositor refused the lock, or ended it.

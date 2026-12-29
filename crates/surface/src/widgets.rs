@@ -138,6 +138,17 @@ impl<A: App> Widgets<A> {
         &self.document
     }
 
+    /// Where the element of that `id` is in the window, in its own pixels, as
+    /// it was last drawn: left, top, width, height.
+    #[must_use]
+    pub fn place_of(&self, id: &str) -> Option<(i32, i32, i32, i32)> {
+        let element = self.document.element_by_id(id)?;
+        let viewport = self.view.viewport();
+        let place = page::on_screen(&self.document, element, viewport)?;
+        let own = |length: f32| (length / viewport.factor()).round() as i32;
+        Some((own(place.x), own(place.y), own(place.width), own(place.height)))
+    }
+
     pub fn resize(&mut self, size: (u32, u32), scale: f32) {
         self.view.resize(size, scale);
     }

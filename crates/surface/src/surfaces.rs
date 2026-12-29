@@ -3,6 +3,7 @@
 
 use page::Change;
 use render::Canvas;
+use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::client::Proxy as _;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::session_lock::SessionLockSurface;
@@ -276,6 +277,24 @@ impl Wayland {
         wl.frame(&self.queue, data);
         surface.waits = true;
         wl.commit();
+    }
+
+    /// Only `places` of the surface take clicks, in its own pixels: what is
+    /// behind the rest has them.
+    pub fn set_taking(&self, id: SurfaceId, places: &[(i32, i32, i32, i32)]) {
+        let Some(surface) = self.surfaces.get(&id) else {
+            return;
+        };
+        match Region::new(&self.compositor) {
+            Ok(region) => {
+                for (x, y, width, height) in places {
+                    region.add(*x, *y, *width, *height);
+                }
+                surface.role.wl().set_input_region(Some(region.wl_region()));
+                surface.role.wl().commit();
+            }
+            Err(error) => log::warn!("clicks go where they went: {error}"),
+        }
     }
 
     pub fn set_title(&self, id: SurfaceId, title: &str) {

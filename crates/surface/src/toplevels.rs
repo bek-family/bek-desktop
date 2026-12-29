@@ -71,6 +71,11 @@ pub struct Toplevels {
 }
 
 impl Toplevels {
+    pub fn handle(&self, id: &ToplevelId) -> Option<&ExtForeignToplevelHandleV1> {
+        let shown = |told: &&Told| told.shown.as_ref().is_some_and(|shown| shown.id == id.0);
+        self.told.iter().find(shown).map(|told| &told.handle)
+    }
+
     fn of_handle(&mut self, handle: &ExtForeignToplevelHandleV1) -> Option<&mut Told> {
         self.told.iter_mut().find(|told| told.handle.id() == handle.id())
     }

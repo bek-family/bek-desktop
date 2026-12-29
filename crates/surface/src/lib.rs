@@ -5,13 +5,17 @@
 //! ([`Widgets`]).
 
 mod buffers;
+mod capture;
 mod clipboard;
 mod content;
 mod event;
 mod handlers;
+mod heads;
+mod idle;
 mod input;
 mod keys;
 mod latin;
+mod layouts;
 pub mod look;
 mod loops;
 mod offers;
@@ -26,8 +30,10 @@ mod widgets;
 pub mod words;
 mod workspaces;
 
+pub use capture::{Picture, Shot};
 pub use content::{Content, file_of, uri_of};
 pub use event::{Button, Event, Key, Modifiers, SurfaceId, What};
+pub use heads::{Head, Mode, Turned};
 pub use loops::{Loop, Waker};
 pub use outputs::Output;
 pub use reader::{Act, Reader};

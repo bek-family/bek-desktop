@@ -18,8 +18,12 @@ use smithay_client_toolkit::shm::Shm;
 use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1;
 use wayland_protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 
+use crate::capture::Capture;
 use crate::clipboard::Clipboard;
+use crate::heads::Heads;
+use crate::idle::Idle;
 use crate::input::Input;
+use crate::layouts::Layouts;
 use crate::surfaces::{Role, Surface};
 use crate::toplevels::Toplevels;
 use crate::typing::Typing;
@@ -71,6 +75,10 @@ pub struct Wayland {
     pub(crate) typing: Typing,
     pub(crate) toplevels: Toplevels,
     pub(crate) workspaces: Workspaces,
+    pub(crate) layouts: Layouts,
+    pub(crate) idle: Idle,
+    pub(crate) capture: Capture,
+    pub(crate) heads: Heads,
     pub(crate) surfaces: BTreeMap<SurfaceId, Surface>,
     pub(crate) last_id: u32,
     events: Vec<Event>,
@@ -105,6 +113,10 @@ impl Wayland {
             typing: Typing::bind(globals, queue),
             toplevels: Toplevels::default(),
             workspaces: Workspaces::default(),
+            layouts: Layouts::default(),
+            idle: Idle::default(),
+            capture: Capture::default(),
+            heads: Heads::default(),
             surfaces: BTreeMap::new(),
             last_id: 0,
             events: Vec::new(),

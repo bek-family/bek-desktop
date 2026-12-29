@@ -214,6 +214,9 @@ impl SeatHandler for Wayland {
                 let again = Box::new(|it: &mut Self, _: &_, event| it.pressed(&event, true));
                 let keyboard =
                     self.seats.get_keyboard_with_repeat(queue, &seat, None, handle, again);
+                if let Ok(keyboard) = &keyboard {
+                    self.follow_layout(keyboard);
+                }
                 self.input.keyboard = keyboard.is_ok();
             }
             Capability::Pointer if self.input.pointer.is_none() => {

@@ -102,8 +102,9 @@ fn station(station: &Station) -> Node<Msg> {
 /// What a network asks for before it is joined.
 fn joined_by(joining: &Joining) -> Node<Msg> {
     let name = (joining.guard == Guard::Names)
-        .then(|| field(t("user-name"), (&joining.name, ""), FieldKind::Text, Msg::Name));
+        .then(|| field(t("user-name"), (&joining.name, ""), FieldKind::Text, Msg::Name).focus());
     let word = field(t("password"), (&joining.word, ""), FieldKind::Password, Msg::Word);
+    let word = if name.is_none() { word.focus() } else { word };
     let join = button(t("join"), Weight::Filled, Msg::Join);
     let join = if joining.key().is_none() { join.attr("disabled", "") } else { join };
     Node::new("x-joining")

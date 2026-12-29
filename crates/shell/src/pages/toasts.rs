@@ -13,6 +13,8 @@ use crate::state::{Kept, Shows, State, when};
 pub const WIDTH: u32 = 396;
 /// The most of them at once: the rest are kept for the centre.
 const MOST: usize = 4;
+/// Whose the desktop's own are.
+pub const OWN: &str = "bek-shell";
 
 #[derive(Default)]
 pub struct Toasts {
@@ -58,11 +60,15 @@ pub fn notice<M: Clone + 'static>(
     let id = notice.id;
     let program = state.program_of(&notice.entry);
     let icon_name = [&notice.icon, &program.icon].into_iter().find(|name| !name.is_empty());
-    let whose = if program.title.is_empty() { &notice.app } else { &program.title };
+    let whose = match notice.entry.as_str() {
+        OWN => "Bek",
+        "" => &notice.app,
+        _ => &program.title,
+    };
     let head = Node::new("x-hbox")
         .class("whose")
         .child(art.picture(icon_name.map_or("", |name| name), 18, "notifications"))
-        .child(Node::new("span").text(whose.clone()))
+        .child(Node::new("span").text(whose))
         .child(Node::new("small").text(when(kept.came, state.now)))
         .child(round("close", t("put-away"), send(Order::PutAway(id))));
     let words = Node::new("x-text")

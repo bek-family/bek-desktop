@@ -123,7 +123,7 @@ impl Leave {
     fn password(&self, user: &str) -> Node<Msg> {
         let label = t_with("password-of", &[("user", user.into())]);
         let wrong = self.wrong.then(|| Node::new("small").class("wrong").text(t("wrong-password")));
-        field(label, (&self.word, ""), FieldKind::Password, Msg::Word).child_if(wrong)
+        field(label, (&self.word, ""), FieldKind::Password, Msg::Word).focus().child_if(wrong)
     }
 }
 

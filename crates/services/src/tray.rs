@@ -50,6 +50,8 @@ pub struct Choice {
     pub inside: Vec<Choice>,
 }
 
+/// A menu's part as it comes: its number, what is said of it, what is in it.
+type Layout = (i32, HashMap<String, OwnedValue>, Vec<OwnedValue>);
 type Kept = Arc<Mutex<Vec<String>>>;
 
 struct Watcher {
@@ -247,8 +249,9 @@ impl Tray {
         // Many make their menu only as it is about to show.
         _ = menu.ask::<bool>("AboutToShow", &(0_i32,));
         let nothing: [&str; 0] = [];
-        let (_, root): (u32, OwnedValue) = menu.ask("GetLayout", &(0_i32, -1_i32, &nothing[..]))?;
-        Ok(choice_of(&root).map(|root| root.inside).unwrap_or_default())
+        let (_, root): (u32, Layout) = menu.ask("GetLayout", &(0_i32, -1_i32, &nothing[..]))?;
+        let (_, _, inside) = root;
+        Ok(inside.iter().filter_map(|part| choice_of(part)).collect())
     }
 
     fn menu_of(&self, item: &Item) -> Result<Object> {

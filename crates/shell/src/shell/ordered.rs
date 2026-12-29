@@ -12,6 +12,7 @@ use super::sounding::{is_running, run_app};
 use super::{Shell, Waiting, came};
 use crate::news::News;
 use crate::order::{Menu, Order, Popup, ShareTo};
+use crate::pages::toasts::OWN;
 use crate::shots;
 
 /// What Bek apps' names on the bus and `.desktop` files begin with.
@@ -249,9 +250,7 @@ impl Shell {
                 let with = opens.iter().flat_map(|opens| ["--argument".into(), opens.into()]);
                 Some(["bek-run".into(), app.into()].into_iter().chain(with).collect())
             }
-            (Some(file), None) if notice.entry == "bek-shell" => {
-                Some(vec!["xdg-open".into(), file.into()])
-            }
+            (Some(file), None) if notice.entry == OWN => Some(vec!["xdg-open".into(), file.into()]),
             _ => None,
         };
         let waiting = match words {

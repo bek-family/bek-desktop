@@ -21,6 +21,7 @@ use super::{Shell, Shooting, WORDS, layouts, look_of};
 use crate::news::{self, News};
 use crate::pages::leave::Ask;
 use crate::pages::shoot::Shoot;
+use crate::pages::toasts::OWN;
 use crate::state::{InTray, Kept, Shows};
 use crate::{bus, ground, shots, takers};
 
@@ -133,7 +134,7 @@ impl Shell {
             News::Shot(path) => {
                 let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let opens = path.to_string_lossy().into_owned();
-                self.say("bek-shell", t("shot-kept"), name, Some(opens));
+                self.say(OWN, t("shot-kept"), name, Some(opens));
             }
             // Awake, it looks at the time again by itself.
             _ => {}
@@ -295,7 +296,7 @@ impl Shell {
     }
 
     pub(super) fn failed(&self, why: &'static str) {
-        self.say("bek-shell", t(why), String::new(), None);
+        self.say(OWN, t(why), String::new(), None);
     }
 
     /// The person told once as the battery gets low.
@@ -306,7 +307,7 @@ impl Shell {
         };
         let passed = LOW.iter().any(|low| was.percent > *low && now.percent <= *low);
         if passed && !now.charging {
-            self.say("bek-shell", t("battery-low"), format!("{}%", now.percent), None);
+            self.say(OWN, t("battery-low"), format!("{}%", now.percent), None);
         }
     }
 

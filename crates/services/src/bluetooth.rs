@@ -101,7 +101,15 @@ impl Bluez {
     ///
     /// When the computer has none, or it is off.
     pub fn look(&self, on: bool) -> Result<()> {
-        self.adapter()?.call(if on { "StartDiscovery" } else { "StopDiscovery" }, &())
+        let adapter = self.adapter()?;
+        if on {
+            return adapter.call("StartDiscovery", &());
+        }
+        // Refused only when it has stopped by itself.
+        if let Err(error) = adapter.call("StopDiscovery", &()) {
+            log::info!("nothing is looked for already: {error}");
+        }
+        Ok(())
     }
 
     /// A device joined, paired first if it is new. It takes as long as the

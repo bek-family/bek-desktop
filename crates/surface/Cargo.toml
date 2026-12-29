@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+bek-protocol.workspace = true
 bek-sdk.workspace = true
 page.workspace = true
 render.workspace = true

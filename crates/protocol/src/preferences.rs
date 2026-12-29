@@ -18,6 +18,36 @@ pub enum Theme {
     Dark,
 }
 
+/// The colour of what is chosen and pressed: one of the design's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Accent {
+    /// Bek's own.
+    #[default]
+    Sea,
+    Blue,
+    Iris,
+    Pink,
+    Amber,
+}
+
+impl Accent {
+    pub const ALL: [Self; 5] = [Self::Sea, Self::Blue, Self::Iris, Self::Pink, Self::Amber];
+
+    /// It on a light page, or on a dark one: `0xRRGGBB`.
+    #[must_use]
+    pub fn colour(self, dark: bool) -> u32 {
+        let (light, on_dark) = match self {
+            Self::Sea => (0x00_665d, 0x83_e8d0),
+            Self::Blue => (0x34_5b9f, 0xa7_c9ff),
+            Self::Iris => (0x65_45a6, 0xd6_c1ff),
+            Self::Pink => (0xa8_2a5c, 0xff_b0cb),
+            Self::Amber => (0x90_4916, 0xff_d096),
+        };
+        if dark { on_dark } else { light }
+    }
+}
+
 /// What of the computer senses the person: what an app is asked leave for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -60,6 +90,7 @@ impl Default for Lock {
 #[allow(clippy::struct_excessive_bools, reason = "each is a switch of the settings")]
 pub struct Preferences {
     pub theme: Theme,
+    pub accent: Accent,
     /// Text's size, in percent.
     pub text_percent: u16,
     /// Whether what moves, moves.
@@ -86,6 +117,7 @@ impl Default for Preferences {
         let pinned = ["firefox_firefox", "org.gnome.Nautilus", "dev.bek.files", "dev.bek.notes"];
         Self {
             theme: Theme::default(),
+            accent: Accent::default(),
             text_percent: 100,
             motion: true,
             language: String::new(),

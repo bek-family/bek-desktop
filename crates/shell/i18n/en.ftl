@@ -130,3 +130,4 @@ weekday-short-4 = Th
 weekday-short-5 = Fr
 weekday-short-6 = Sa
 weekday-short-7 = Su
+theme-failed = The theme was not changed everywhere

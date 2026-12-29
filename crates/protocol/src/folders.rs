@@ -31,10 +31,22 @@ fn base(variable: &str, other: &str) -> PathBuf {
     named.unwrap_or_else(|| home().join(other))
 }
 
+/// Every program's settings of the person's.
+#[must_use]
+pub fn settings() -> PathBuf {
+    base("XDG_CONFIG_HOME", ".config")
+}
+
+/// Every program's files of the person's: applications, icons.
+#[must_use]
+pub fn own_share() -> PathBuf {
+    base("XDG_DATA_HOME", ".local/share")
+}
+
 /// The person's preferences and what the shell keeps between sessions.
 #[must_use]
 pub fn config() -> PathBuf {
-    base("XDG_CONFIG_HOME", ".config").join("bek-desktop")
+    settings().join("bek-desktop")
 }
 
 /// Where the compositor of this session reads its settings, and only it: a
@@ -47,7 +59,7 @@ pub fn compositor() -> PathBuf {
 /// Bek's own files of the person's: apps, what they keep, contacts.
 #[must_use]
 pub fn data() -> PathBuf {
-    base("XDG_DATA_HOME", ".local/share").join("bek")
+    own_share().join("bek")
 }
 
 /// What can be made again: apps compiled, icons drawn.
@@ -79,7 +91,7 @@ pub fn shared() -> PathBuf {
 /// the person's first.
 #[must_use]
 pub fn shares() -> Vec<PathBuf> {
-    let own = base("XDG_DATA_HOME", ".local/share");
+    let own = own_share();
     let all = env::var_os("XDG_DATA_DIRS").filter(|all| !all.is_empty());
     let all = all.unwrap_or_else(|| "/usr/local/share:/usr/share".into());
     let mut shares = vec![own];
@@ -98,8 +110,7 @@ pub fn shares() -> Vec<PathBuf> {
 ///
 /// When one can neither be made nor linked.
 pub fn link_shared() -> std::io::Result<PathBuf> {
-    let written =
-        std::fs::read_to_string(base("XDG_CONFIG_HOME", ".config").join("user-dirs.dirs"));
+    let written = std::fs::read_to_string(settings().join("user-dirs.dirs"));
     let (root, home) = (shared(), home());
     std::fs::create_dir_all(&root)?;
     for (name, variable) in SHARED {

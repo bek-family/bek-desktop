@@ -1,0 +1,16 @@
+# Writes the window frames' colours: Bek's, as the compositor reads them.
+# A program of its own, run by hand when Bek's colours change; what it wrote
+# is in session/cosmic. libcosmic is MPL-2.0, and nothing of the desktop is
+# linked with it.
+[package]
+name = "bek-theme"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+cosmic-theme = { git = "https://github.com/pop-os/libcosmic", rev = "dfc68d1e1a1ff39ae4fd61bec570e79700a111dd" }
+cosmic-config = { git = "https://github.com/pop-os/libcosmic", rev = "dfc68d1e1a1ff39ae4fd61bec570e79700a111dd" }

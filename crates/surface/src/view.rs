@@ -11,6 +11,7 @@ mod scroll;
 
 use std::time::{Duration, Instant};
 
+use bek_protocol::Accent;
 use page::desktop::{Desktop, Pointer, column};
 use page::dom::Document;
 use page::{Change, Drag, Drawn, Editor, Flick, Images, Moves, Viewport};
@@ -43,6 +44,7 @@ pub struct Shows {
     /// How long what moves takes, times what its sheet says; none for who
     /// wants no motion.
     pub pace: Option<f32>,
+    pub accent: Accent,
 }
 
 /// What something done to a page asks of the program.
@@ -63,6 +65,8 @@ pub struct Answer {
 /// A page in a window.
 pub struct PageView {
     shows: Shows,
+    /// The accent the page was last told.
+    accent: Option<Accent>,
     canvas: Option<Canvas>,
     viewport: Viewport,
     drawn: Drawn,
@@ -91,8 +95,12 @@ impl PageView {
             log::warn!("the page has no room for a computer's look: {}", limit.sentence());
             Desktop::default()
         });
+        if let Err(limit) = document.add_stylesheet(&crate::look::accents()) {
+            log::warn!("the page has no room for an accent: {}", limit.sentence());
+        }
         Self {
             shows,
+            accent: None,
             canvas: None,
             viewport: Viewport::new(Rect::new(0.0, 0.0, 1.0, 1.0), shows.dark),
             drawn: Drawn::default(),
@@ -195,6 +203,12 @@ impl PageView {
     pub fn draw(&mut self, parts: &mut Parts<'_>, now: Instant) -> Option<Change> {
         let canvas = self.canvas.as_mut()?;
         let Parts { document, images, fonts } = parts;
+        if self.accent.replace(self.shows.accent) != Some(self.shows.accent) {
+            let name = crate::look::name_of(self.shows.accent);
+            if let Err(limit) = document.set_attribute(page::dom::ROOT, "data-accent", name) {
+                log::warn!("the page has no room for an accent: {}", limit.sentence());
+            }
+        }
         self.moves.tell(document, now, self.shows.pace);
         let editor = Some((&mut self.editor, now));
         let on = (canvas, &mut **fonts, *images);

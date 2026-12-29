@@ -13,12 +13,13 @@ use bek_services::notices::{self, Poster};
 use bek_services::notifying::{self, Gone, Notice, Notifying, Weight};
 use bek_services::power::Power;
 use bek_services::tray::{Item, Tray};
-use bek_services::{aside, leave};
+use bek_services::{aside, leave, themes};
+use bek_surface::look::Look;
 use bek_surface::words::{language_of, speak, t};
 use bek_surface::{Picture, Toplevel};
 use zbus::blocking::Connection;
 
-use super::{Shell, Shooting, WORDS, look_of};
+use super::{Shell, Shooting, WORDS};
 use crate::news::{self, News};
 use crate::pages::leave::Ask;
 use crate::pages::shoot::Shoot;
@@ -180,7 +181,7 @@ impl Shell {
     pub(super) fn look_again(&mut self) {
         let was = std::mem::replace(&mut self.state.preferences, Preferences::read());
         let now = self.state.preferences.clone();
-        self.look = look_of(&now);
+        self.look = Look::of(&now);
         self.fonts.set_text_scale(self.look.text);
         (self.state.layouts, self.untold) = (Keyboard::read().called(), true);
         let language = language_of(&now.locale());
@@ -192,12 +193,22 @@ impl Shell {
         for sheet in self.on.all() {
             sheet.set_look(self.look);
         }
+        let look = |of: &Preferences| (of.theme, of.accent, of.text_percent, of.motion);
+        if look(&was) != look(&now) {
+            self.dress();
+        }
         if was.wallpaper != now.wallpaper {
             let sizes = self.grounds.iter().filter_map(|ground| self.wayland.pixels(ground.id));
             for size in sizes {
                 ground::paint(now.wallpaper.as_ref(), size, &self.post);
             }
         }
+    }
+
+    /// The other programs told of the theme.
+    pub(super) fn dress(&self) {
+        let preferences = self.state.preferences.clone();
+        self.aside("theme-failed", move || themes::apply(&preferences));
     }
 
     /// The windows as the compositor has them, the one used last first.

@@ -29,7 +29,6 @@ use bek_surface::{Event, Loop, Picture, SurfaceId, Wayland, What};
 use render::{Color, Fonts};
 use zbus::blocking::Connection;
 
-use crate::alarms;
 use crate::art::Gallery;
 use crate::bus::Shelf;
 use crate::ground::Ground;
@@ -163,19 +162,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
 }
 
-/// How the person's preferences have pages look.
-fn look_of(preferences: &Preferences) -> Look {
-    Look {
-        dark: preferences.is_dark(),
-        text: f32::from(preferences.text_percent.clamp(50, 300)) / 100.0,
-        pace: preferences.motion.then_some(1.0),
-    }
-}
-
 impl Shell {
     fn new(wayland: Wayland, post: Post) -> Self {
         let preferences = Preferences::read();
-        let look = look_of(&preferences);
+        let look = Look::of(&preferences);
         let language = language_of(&preferences.locale());
         speak(language, &WORDS);
         let light = Power::light(Light::Screen);
@@ -188,11 +178,6 @@ impl Shell {
             layouts: Keyboard::read().called(),
             ..State::default()
         };
-        let shelf = Shelf::default();
-        if let (Ok(mut alarms), Ok(mut contacts)) = (shelf.alarms.lock(), shelf.contacts.lock()) {
-            *alarms = alarms::Alarms::read();
-            *contacts = crate::contacts::Contacts::read();
-        }
         Self {
             wayland,
             fonts: fonts(look),
@@ -201,7 +186,7 @@ impl Shell {
             untold: true,
             gallery: Gallery::new(post.clone()),
             post,
-            shelf: Arc::new(shelf),
+            shelf: Arc::new(Shelf::read()),
             services: Services::default(),
             grounds: Vec::new(),
             on: Sheets::default(),
@@ -226,6 +211,7 @@ impl Shell {
             log::warn!("the compositor has no workspaces to tell of");
         }
         self.connect();
+        self.dress();
         news::read_programs(self.state.language, &self.post);
         self.lay();
     }

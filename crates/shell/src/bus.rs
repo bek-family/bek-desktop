@@ -21,6 +21,14 @@ pub struct Shelf {
     pub contacts: Mutex<Contacts>,
 }
 
+impl Shelf {
+    /// What was kept as the session before ended.
+    #[must_use]
+    pub fn read() -> Self {
+        Self { alarms: Mutex::new(Alarms::read()), contacts: Mutex::new(Contacts::read()) }
+    }
+}
+
 struct Shell {
     shelf: Arc<Shelf>,
     post: Post,

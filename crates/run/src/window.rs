@@ -120,7 +120,7 @@ impl Window {
     ) -> Self {
         let name = &package.manifest.name;
         let preferences = Preferences::read();
-        let look = look_of(&preferences);
+        let look = Look::of(&preferences);
         let language = language_of(&preferences.locale());
         speak_in(language);
         let Stood { size, maximized } = remembered::stood(name);
@@ -399,14 +399,5 @@ impl Window {
                 self.wayland.is_maximized(self.id) || self.wayland.is_fullscreen(self.id);
             remembered::keep(&self.package.manifest.name, Stood { size, maximized });
         }
-    }
-}
-
-/// How the person's preferences have pages look.
-pub fn look_of(preferences: &Preferences) -> Look {
-    Look {
-        dark: preferences.is_dark(),
-        text: f32::from(preferences.text_percent.clamp(50, 300)) / 100.0,
-        pace: preferences.motion.then_some(1.0),
     }
 }

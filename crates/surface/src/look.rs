@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use bek_protocol::{Accent, Preferences};
 use render::{Color, Fonts};
 
 use crate::Shows;
@@ -26,26 +27,75 @@ pub struct Look {
     pub text: f32,
     /// How long what moves takes, times what is usual; none for no motion.
     pub pace: Option<f32>,
+    pub accent: Accent,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Self { dark: false, text: 1.0, pace: Some(1.0) }
+        Self { dark: false, text: 1.0, pace: Some(1.0), accent: Accent::Sea }
     }
 }
 
 impl Look {
+    /// How the person's preferences have pages look.
+    #[must_use]
+    pub fn of(preferences: &Preferences) -> Self {
+        Self {
+            dark: preferences.is_dark(),
+            text: f32::from(preferences.text_percent.clamp(50, 300)) / 100.0,
+            pace: preferences.motion.then_some(1.0),
+            accent: preferences.accent,
+        }
+    }
+
     /// A window's page, `made_wide` or for a phone.
     #[must_use]
     pub fn window(self, made_wide: bool) -> Shows {
         let ground = if self.dark { DARK } else { LIGHT };
-        Shows { dark: self.dark, made_wide, ground, pace: self.pace }
+        Shows { dark: self.dark, made_wide, ground, pace: self.pace, accent: self.accent }
     }
 
     /// A panel's page, what is behind seen where it paints nothing.
     #[must_use]
     pub fn panel(self) -> Shows {
         Shows { ground: CLEAR, ..self.window(true) }
+    }
+}
+
+/// The rules of a page whose accent is another than Bek's own, by an
+/// attribute on its root: every accent's are there, so that it is changed as
+/// the attribute is.
+pub(crate) fn accents() -> String {
+    let rules = Accent::ALL.into_iter().filter(|accent| *accent != Accent::Sea).map(|accent| {
+        let named = name_of(accent);
+        let tokens = |dark: bool| {
+            let (colour, ground) = (accent.colour(dark), if dark { "#1a293c" } else { "#ffffff" });
+            let on = if dark { "#0e1826" } else { "#ffffff" };
+            let wash = if dark { 26 } else { 13 };
+            format!(
+                "--bek-accent:#{colour:06x};--bek-accent-text:{on};--bek-active:#{colour:06x};\
+                 --bek-on-active:{on};\
+                 --bek-tint:color-mix(in srgb,#{colour:06x} {wash}%,{ground});\
+                 --bek-accent-wash:color-mix(in srgb,#{colour:06x} {wash}%,{ground})"
+            )
+        };
+        format!(
+            ":root[data-accent={named}]{{{}}}\
+             @media (prefers-color-scheme:dark){{:root[data-accent={named}]{{{}}}}}",
+            tokens(false),
+            tokens(true)
+        )
+    });
+    rules.collect()
+}
+
+pub(crate) fn name_of(accent: Accent) -> &'static str {
+    match accent {
+        Accent::Sea => "sea",
+        Accent::Blue => "blue",
+        Accent::Iris => "iris",
+        Accent::Pink => "pink",
+        Accent::Amber => "amber",
     }
 }
 

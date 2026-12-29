@@ -1,4 +1,5 @@
 use super::*;
+use crate::look::Look;
 use crate::{Button, Key, Keysym, Modifiers};
 use page::dom;
 
@@ -21,7 +22,7 @@ impl Window {
         document.add_stylesheet(SHEET).unwrap();
         let go = document.element_by_id("go").unwrap();
         document.listen(go, "click").unwrap();
-        let shows = Shows { dark: false, made_wide: false, ground: Color::WHITE, pace: Some(1.0) };
+        let shows = Look::default().window(false);
         let now = Instant::now();
         let mut view = PageView::new(&mut document, shows, now);
         view.resize(((300.0 * scale) as u32, (400.0 * scale) as u32), scale);

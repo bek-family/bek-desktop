@@ -131,3 +131,4 @@ weekday-short-4 = Чт
 weekday-short-5 = Пт
 weekday-short-6 = Сб
 weekday-short-7 = Вс
+theme-failed = Тема изменилась не везде

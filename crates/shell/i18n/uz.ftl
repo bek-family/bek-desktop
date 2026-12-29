@@ -127,3 +127,4 @@ weekday-short-4 = Pa
 weekday-short-5 = Ju
 weekday-short-6 = Sh
 weekday-short-7 = Ya
+theme-failed = Mavzu hamma joyda oʻzgarmadi

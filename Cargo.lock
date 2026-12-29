@@ -599,6 +599,7 @@ name = "bek-services"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "bek-package",
  "bek-protocol",
  "image",
  "log",
@@ -608,6 +609,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.27",
+ "ureq",
  "zbus",
 ]
 
@@ -638,6 +640,7 @@ dependencies = [
  "accesskit",
  "accesskit_unix",
  "bek-page",
+ "bek-protocol",
  "bek-render",
  "bek-sdk",
  "cosmic-protocols",
@@ -4927,6 +4930,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b019e091c7f0b7d69ff216293c10bfaffc2073516b55ee4bb38e897fbed17559"
 dependencies = [
  "base64 0.23.1",
+ "flate2",
  "log",
  "percent-encoding",
  "rustls",

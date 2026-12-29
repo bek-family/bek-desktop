@@ -5,10 +5,11 @@ use std::time::{Duration, Instant};
 use apphost::{App, Given, Offer, Offered};
 use bek_protocol::bus::{Said, Shared};
 use bek_protocol::{Preferences, folders};
+use bek_surface::look::Look;
 use bek_surface::words::language_of;
 use bek_surface::{Answer, Content, Event, Parts, What};
 
-use super::{Running, Window, look_of};
+use super::{Running, Window};
 use crate::cover::speak_in;
 use crate::inbox::Message;
 
@@ -189,7 +190,7 @@ impl Window {
     /// The page as the person has it from now on: its theme, its language,
     /// its text's size.
     fn look_again(&mut self) {
-        self.look = look_of(&self.preferences);
+        self.look = Look::of(&self.preferences);
         self.fonts.set_text_scale(self.look.text);
         let language = language_of(&self.preferences.locale());
         speak_in(language);

@@ -11,13 +11,17 @@ pub mod network;
 pub mod notices;
 pub mod notifying;
 pub mod object;
+pub mod openers;
 pub mod person;
 pub mod place;
 pub mod players;
 pub mod portal;
 pub mod power;
 pub mod programs;
+pub mod shortcuts;
 pub mod sound;
+pub mod store;
+pub mod themes;
 pub mod tones;
 pub mod tray;
 

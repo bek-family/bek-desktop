@@ -114,6 +114,8 @@ pub(crate) struct Surface {
     pub size: Option<(u32, u32)>,
     /// What it asked for, where the compositor leaves it to it.
     pub wanted: (u32, u32),
+    /// A window that no frame was shown in yet.
+    pub new: bool,
     /// The screen's pixels a pixel of its own is.
     pub scale: f64,
     pub active: bool,
@@ -143,6 +145,12 @@ impl Wayland {
         window.set_app_id(&place.app);
         window.set_title(&place.title);
         window.set_min_size(Some(place.least).filter(|(width, height)| width * height > 0));
+        // COSMIC makes a new window two thirds of the monitor at most, unless
+        // that window says itself how large it may be. It does until it is
+        // there (`show`): then a person makes it as large as they like.
+        let (width, height) = place.size;
+        let most = (width.max(place.least.0), height.max(place.least.1));
+        window.set_max_size((width * height > 0).then_some(most));
         if place.maximized {
             window.set_maximized();
         }
@@ -198,6 +206,7 @@ impl Wayland {
             fractional,
             size: None,
             wanted,
+            new: true,
             scale: 1.0,
             active: false,
             maximized: false,
@@ -277,6 +286,12 @@ impl Wayland {
         wl.frame(&self.queue, data);
         surface.waits = true;
         wl.commit();
+        if std::mem::take(&mut surface.new)
+            && let Role::Window(window) = &surface.role
+        {
+            window.set_max_size(None);
+            window.commit();
+        }
     }
 
     /// Only `places` of the surface take clicks, in its own pixels: what is

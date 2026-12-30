@@ -47,7 +47,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | Ramka va mavzu | sarlavha, tugmalar, aksent chizig'i Bek ko'rinishida (cosmic, VM) | |
 | Portal | `color-scheme` va aksent, skrinshot ruxsati, fayl tanlash oynasi, ekran ulashish oynasi va uning ko'rinishi (cosmic) | tanlangan ekranning dasturga yetib borishi |
 | Bek Fayllar | tashqaridan berilgan rasm, matn, qo'shiq va boshqa papkadagi fayl ochildi | |
-| Ilovalar | Eslatmalar, Kamera, Musiqa, Rasmlar, Soat, Fayllar ochildi va asosiy ishi ko'rildi. Kalkulyator va Chittak faqat ochildi | Taqvim, Kontaktlar, Vazifalar qo'lda ko'rilmadi |
+| Ilovalar | 11 tasi ham ochildi. Eslatmalar, Kamera, Musiqa, Rasmlar, Soat va Fayllarning asosiy ishi ko'rildi | Kalkulyator, Taqvim, Kontaktlar, Vazifalar va Chittak'ning asosiy ishi |
 
 ## Native ilovalar (nested cosmic)
 

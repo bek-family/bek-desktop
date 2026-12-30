@@ -71,6 +71,7 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 
 ## Sessiya
 
+- `cosmic-comp` yangi oynani monitorning 2/3 qismigacha kichraytiradi, telefon ilovasi unda kesilib qoladi. Oyna chiqish paytida eng katta o'lchamini o'zi aytadi, chiqqach bu cheklovni olib tashlaydi.
 - `cargo xtask nested` kompozitorga buyruq bermaydi: buyruq bilan ishga tushsa, u "kiosk" rejimiga o'tadi va hamma yorliqni o'chiradi. Ekran nomlari alohida runtime papkadan topiladi.
 - `bek-shell` va `bek-lock` alohida systemd xizmatlari, `Restart=always`. Bittasi yiqilsa, oynalar joyida qoladi.
 - Ikkinchi `bek-shell` ishga tushsa, darhol tugaydi, ikkita panel chiqmaydi.

@@ -16,11 +16,13 @@ use bek_services::tray::{Item, Tray};
 use bek_services::{aside, leave, themes};
 use bek_surface::look::Look;
 use bek_surface::words::{language_of, speak, t};
-use bek_surface::{Picture, Toplevel};
+use bek_surface::{Output, Picture, Toplevel};
 use zbus::blocking::Connection;
+use zbus::zvariant::OwnedFd;
 
 use super::{Shell, Shooting, WORDS};
 use crate::news::{self, News};
+use crate::order::Order;
 use crate::pages::leave::Ask;
 use crate::pages::shoot::Shoot;
 use crate::pages::toasts::OWN;
@@ -93,6 +95,7 @@ impl Shell {
             log::warn!("nobody asks for an administrator's password: {error}");
         }
         self.services.network = Some(network);
+        self.services.buttons = hold_buttons(&power);
         self.services.power = Some(power);
         self.services.bluez = Some(bluez);
     }
@@ -115,6 +118,7 @@ impl Shell {
             News::Playing(playing) => self.state.playing = playing,
             News::Tray(items) => self.fill_tray(items),
             News::Drawn(named, drawn) => self.gallery.came(named, drawn),
+            News::ClipDrawn(id, drawn, size) => self.clip_drawn(id, drawn, size),
             News::Notice(notifying::News::Posted(notice)) => self.posted(*notice),
             News::Notice(notifying::News::TakenAway(id)) => self.put_away(id, Gone::TakenAway),
             News::Said(said) => self.said(said),
@@ -206,6 +210,12 @@ impl Shell {
             self.state.language = language;
             speak(language, &WORDS);
             news::read_programs(language, &self.post);
+        }
+        if was.dock() != now.dock() {
+            self.lay_again();
+        }
+        if !now.clips {
+            self.done_to_clips(&Order::ClearClips);
         }
         for sheet in self.on.all() {
             sheet.set_look(self.look);
@@ -348,32 +358,46 @@ impl Shell {
             return self.failed("shot-failed");
         };
         match shooting {
-            Some(Shooting::Whole) => {
+            Some((Shooting::Whole, _)) => {
                 self.shutter();
                 shots::keep(picture, None, shot_name(), &self.post);
             }
-            Some(Shooting::Part) => self.pick_part(picture),
+            Some((Shooting::Part, of)) => self.pick_part(picture, of),
             None => {}
         }
     }
 
-    fn pick_part(&mut self, picture: Arc<Picture>) {
+    /// The part is picked on the monitor the picture is of.
+    fn pick_part(&mut self, picture: Arc<Picture>, of: Option<Output>) {
         let Picture { width, height, ref rgba } = *picture;
         let screen = self.gallery.give(Drawn { width, height, rgba: rgba.clone() });
+        let size = of.as_ref().map_or((1, 1), |output| output.size);
+        let size = (size.0.unsigned_abs(), size.1.unsigned_abs());
         let place = bek_surface::LayerPlace {
             name: "bek-shoot".to_owned(),
             level: bek_surface::Level::Over,
             edges: bek_surface::Edges::ALL,
             keeps: -1,
             keyboard: bek_surface::Hold::Always,
+            output: of,
             ..bek_surface::LayerPlace::default()
         };
-        let first = self.wayland.outputs().first().map_or((1, 1), |output| output.size);
-        let size = (first.0.unsigned_abs(), first.1.unsigned_abs());
         let shoot = Shoot { screen, size, ..Shoot::default() };
         self.put(shoot, &place, (None, render::Color::rgb(0).with_alpha(0)));
         self.shot = Some(picture);
     }
+}
+
+/// The buttons that turn the computer off or have it sleep, as the shortcuts
+/// have them from now on: by itself the system turns off at once. A desktop
+/// in a window leaves them to the one around it.
+fn hold_buttons(power: &Power) -> Option<OwnedFd> {
+    const BUTTONS: &str = "handle-power-key:handle-suspend-key:handle-hibernate-key";
+    if std::env::var_os("BEK_NESTED").is_some() {
+        return None;
+    }
+    let held = power.hold(BUTTONS, "Bek asks what to do", "block");
+    held.map_err(|error| log::warn!("the power button does as the system has it: {error}")).ok()
 }
 
 /// A picture's file's name: the moment it was taken.

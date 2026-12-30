@@ -2,16 +2,17 @@
 
 use bek_protocol::Preferences;
 use bek_protocol::bus::{Act, Said};
+use bek_services::cosmic::{self, Pointing, Standing};
 use bek_services::power::{Light, Power};
 use bek_services::sound::{self, Side};
 use bek_services::{Result, aside, players};
-use bek_surface::Shot;
 use bek_surface::words::t;
+use bek_surface::{Shot, Stand};
 
 use super::{Shell, Shooting};
 use crate::bus;
 use crate::news::News;
-use crate::order::Popup;
+use crate::order::{Menu, Order, Popup};
 use crate::pages::level::Shown;
 use crate::pages::panel::sound_icon;
 
@@ -22,10 +23,14 @@ impl Shell {
     pub(super) fn act(&mut self, act: Act) {
         match act {
             Act::Launcher => self.toggle(Popup::Launcher),
-            Act::SwitchNext => self.switch(false),
-            Act::SwitchPrevious => self.switch(true),
+            Act::SwitchNext => self.switch(false, false),
+            Act::SwitchPrevious => self.switch(true, false),
+            Act::SwitchSame => self.switch(false, true),
+            Act::SwitchSameBack => self.switch(true, true),
             Act::Workspaces => self.toggle(Popup::Workspaces),
-            Act::NextLayout => self.next_layout(),
+            Act::Run => self.toggle(Popup::Run),
+            Act::NextLayout => self.turn_layout(1),
+            Act::PreviousLayout => self.turn_layout(self.state.layouts.len().max(1) - 1),
             Act::VolumeUp => self.louder(true),
             Act::VolumeDown => self.louder(false),
             Act::Mute => self.mute(Side::Output, true),
@@ -37,6 +42,7 @@ impl Shell {
             Act::PlayPause => self.turn(players::Turn::PlayPause),
             Act::PlayNext => self.turn(players::Turn::Next),
             Act::PlayPrevious => self.turn(players::Turn::Previous),
+            Act::PlayStop => self.turn(players::Turn::Stop),
             Act::Screenshot => self.shoot(Shooting::Whole, false),
             Act::ScreenshotWindow => self.shoot(Shooting::Whole, true),
             Act::ScreenshotArea => self.shoot(Shooting::Part, false),
@@ -46,7 +52,78 @@ impl Shell {
             Act::Sleep => self.end(bek_services::power::End::Sleep),
             Act::Notifications => self.toggle(Popup::Centre),
             Act::Quick => self.toggle(Popup::Quick),
+            Act::Clipboard => self.toggle(Popup::Clips),
+            act => self.act_on_windows(act),
         }
+    }
+
+    fn act_on_windows(&mut self, act: Act) {
+        let at_hand = self.state.at_hand().cloned();
+        match (act, at_hand) {
+            (Act::ShowDesktop, _) => self.show_desktop(),
+            (Act::Program(place), _) => self.at_place(place, false),
+            (Act::NewWindow(place), _) => self.at_place(place, true),
+            (Act::Browser, _) => self.open_for("x-scheme-handler/https"),
+            (Act::Mail, _) => self.open_for("x-scheme-handler/mailto"),
+            (Act::Maximize, Some(window)) => {
+                self.wayland.stand(&window.id(), Stand::Maximized(true));
+            }
+            (Act::Restore, Some(window)) if window.fullscreen => {
+                self.wayland.stand(&window.id(), Stand::Fullscreen(false));
+            }
+            (Act::Restore, Some(window)) => {
+                self.wayland.stand(&window.id(), Stand::Maximized(false));
+            }
+            (Act::WindowMenu, Some(window)) => {
+                self.toggle(Popup::Menu(Menu::Window(window.id())));
+            }
+            (act, _) => self.act_on_devices(act),
+        }
+    }
+
+    /// What a keyboard's buttons turn on and off.
+    fn act_on_devices(&mut self, act: Act) {
+        let (icon, name, on) = match act {
+            Act::Wifi => {
+                let on = !self.state.networks.wifi_on;
+                self.done(Order::Wifi(on));
+                (if on { "wifi" } else { "wifi_off" }, "wifi", on)
+            }
+            Act::Bluetooth => {
+                let on = !self.state.bluetooth.on;
+                self.done(Order::Bluetooth(on));
+                ("bluetooth", "bluetooth", on)
+            }
+            Act::Touchpad => {
+                let mut touchpad = Pointing::read(Pointing::TOUCHPAD);
+                let on = touchpad.state == Standing::Disabled;
+                touchpad.state = if on { Standing::Enabled } else { Standing::Disabled };
+                if let Err(error) = cosmic::write(cosmic::COMP, Pointing::TOUCHPAD, &touchpad) {
+                    return log::error!("the touchpad stays as it is: {error}");
+                }
+                ("near_me", "touchpad", on)
+            }
+            _ => return,
+        };
+        let words = format!("{}: {}", t(name), t(if on { "on" } else { "off" }));
+        self.show_level(Shown { icon, percent: None, words });
+    }
+
+    /// The windows seen put away; those put away so brought back, when none
+    /// is seen.
+    fn show_desktop(&mut self) {
+        let seen: Vec<_> = self.state.seen().into_iter().map(bek_surface::Toplevel::id).collect();
+        if seen.is_empty() {
+            // The one used last comes last, and so is in front.
+            for window in std::mem::take(&mut self.aside).iter().rev() {
+                self.wayland.raise(window);
+            }
+            return;
+        }
+        for window in &seen {
+            self.wayland.stand(window, Stand::Minimized);
+        }
+        self.aside = seen;
     }
 
     /// `ask` done on a thread of its own; `failed` said to the person, when
@@ -65,9 +142,10 @@ impl Shell {
         });
     }
 
-    fn next_layout(&mut self) {
+    /// The layout `by` places on types.
+    fn turn_layout(&mut self, by: usize) {
         let count = self.state.layouts.len().max(1);
-        let next = (self.state.layout + 1) % count;
+        let next = (self.state.layout + by) % count;
         if self.wayland.set_layout(u32::try_from(next).unwrap_or(0)) {
             self.state.layout = next;
             self.untold = true;
@@ -173,7 +251,9 @@ impl Shell {
             return;
         };
         self.close();
-        self.shooting = Some(shooting);
+        self.hurry();
+        let of = if let Shot::Monitor(output) = &shot { Some(output.clone()) } else { None };
+        self.shooting = Some((shooting, of));
         if let Err(error) = self.wayland.capture(&shot) {
             log::error!("no picture: {error}");
             self.failed("shot-failed");

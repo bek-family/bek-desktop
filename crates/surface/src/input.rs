@@ -266,5 +266,6 @@ impl Wayland {
         self.input.seat = Some(seat.clone());
         self.clipboard.sit_at(&self.queue, seat);
         self.typing.sit_at(&self.queue, seat);
+        self.sit_at_copied();
     }
 }

@@ -4,6 +4,7 @@
 mod alarms;
 mod art;
 mod bus;
+mod clips;
 mod contacts;
 mod ground;
 mod news;
@@ -31,7 +32,8 @@ fn main() -> ExitCode {
         ["do", act] if Act::named(act).is_some() => told(act),
         ["do", _] => {
             let acts: Vec<String> = Act::ALL.iter().map(|act| act.name()).collect();
-            eprintln!("bek-shell: an act is one of {}", acts.join(", "));
+            let acts = acts.join(", ");
+            eprintln!("bek-shell: an act is one of {acts}, program-1…9, new-window-1…9");
             return ExitCode::from(2);
         }
         _ => {

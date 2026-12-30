@@ -28,6 +28,7 @@ pub enum Turn {
     PlayPause,
     Next,
     Previous,
+    Stop,
 }
 
 /// The player of the session a button is for: one that plays, else the first
@@ -71,6 +72,7 @@ pub fn turn(bus: &Connection, turn: Turn) -> Result<()> {
         Turn::PlayPause => "PlayPause",
         Turn::Next => "Next",
         Turn::Previous => "Previous",
+        Turn::Stop => "Stop",
     };
     player(bus).map_or(Ok(()), |player| player.call(method, &()))
 }

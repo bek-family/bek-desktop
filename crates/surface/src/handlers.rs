@@ -20,6 +20,12 @@ use smithay_client_toolkit::shell::wlr_layer::{
 use smithay_client_toolkit::shell::xdg::window::{Window, WindowConfigure, WindowHandler};
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
+use wayland_protocols::ext::background_effect::v1::client::{
+    ext_background_effect_manager_v1, ext_background_effect_surface_v1,
+};
+use wayland_protocols::wp::alpha_modifier::v1::client::{
+    wp_alpha_modifier_surface_v1, wp_alpha_modifier_v1,
+};
 use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::{
     Event as ScalesEvent, WpFractionalScaleManagerV1,
 };
@@ -279,4 +285,8 @@ silent! {
     WpFractionalScaleManagerV1, ScalesEvent;
     WpViewporter, ViewsEvent;
     WpViewport, ViewEvent;
+    wp_alpha_modifier_v1::WpAlphaModifierV1, wp_alpha_modifier_v1::Event;
+    wp_alpha_modifier_surface_v1::WpAlphaModifierSurfaceV1, wp_alpha_modifier_surface_v1::Event;
+    ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1, ext_background_effect_manager_v1::Event;
+    ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1, ext_background_effect_surface_v1::Event;
 }

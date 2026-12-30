@@ -30,11 +30,11 @@ Mavzu fayllari formati **v2** (`com.system76.CosmicTheme.{Light,Dark}/v2`), qolg
 - `gnome-keyring` ning avtomatik ishga tushish yozuvlari ham `OnlyShowIn=GNOME` bilan yozilgan, ular endi ishlaydi. Ubuntu'ning boshqa autostart yozuvlari ko'rib chiqildi: GNOME uchun yozilganlardan faqat keyring va (yoqilgan bo'lsa) Orca ishga tushadi.
 - Dasturlar ro'yxati faqat birinchi nomga qaraydi. Aks holda GNOME Sozlamalari ham ko'rinib qolar edi, u esa bu sessiyada ishlamaydi.
 
-**Patch:** portal o'zini D-Bus'da `org.freedesktop.impl.portal.desktop.cosmic` deb ataydi. Shu nomda qolsa, bizning paket haqiqiy COSMIC paketi bilan bitta faylni talashadi. `vendor/patches/xdg-desktop-portal-cosmic/0001-a-name-of-its-own.patch` nomni `….desktop.bek` ga almashtiradi. Patch bitta qator, boshqa patch yo'q.
+**Patch:** portal o'zini D-Bus'da `org.freedesktop.impl.portal.desktop.cosmic` deb ataydi. Shu nomda qolsa, bizning paket haqiqiy COSMIC paketi bilan bitta faylni talashadi. `vendor/patches/xdg-desktop-portal-cosmic/0001-a-name-of-its-own.patch` nomni `….desktop.bek` ga almashtiradi. Patch bitta qator.
 
 ### Oyna ramkalari
 
-**Javob:** mos keladi, patch kerak emas. Sarlavha foni, burchak radiusi va faol oyna chizig'i Bek tokenlaridan yasalgan mavzudan (`vendor/theme` generatori) olinadi, yorug' mavzu va aksent darhol almashadi. Fayl tanlash va ekran ulashish oynalari ham shu mavzuda.
+**Javob:** mos keladi, ramkaning o'zi uchun patch kerak emas. Sarlavha foni, burchak radiusi va faol oyna chizig'i Bek tokenlaridan yasalgan mavzudan (`vendor/theme` generatori) olinadi, yorug' mavzu va aksent darhol almashadi. Fayl tanlash va ekran ulashish oynalari ham shu mavzuda.
 
 Ikki narsa sozlandi:
 
@@ -55,6 +55,13 @@ Ikki narsa sozlandi:
 
 Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqat o'zgargan joy chiziladi. Butun sahifa faqat mavzu yoki oyna o'lchami almashganda qayta chiziladi, unda bitta-ikkita kadr tushib qoladi. Subsurface'ga ajratish kerak bo'lmadi.
 
+### Kompozitorning ikki patch'i
+
+`vendor/patches/cosmic-comp` da, ikkalasi ham boshqa yo'l bilan hal bo'lmagani uchun:
+
+- **0001:** ekran yarmiga qo'yilgan oyna yana o'sha tomonga surilsa, COSMIC uni boshqa ish stoliga olib ketadi va oyna ko'zdan yo'qoladi. Endi yonidagi monitorga o'tadi, Ubuntu'dagidek.
+- **0002:** virtual klaviatura yozganidan keyin foydalanuvchining tili birinchisiga qaytib qolar edi. `Super+V` tanlangan narsani aynan shunday joylaydi, shuning uchun til saqlanadigan qilindi.
+
 ## Rejadan farq qilgan joylar
 
 | Rejada | Amalda | Sabab |
@@ -68,6 +75,30 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 - **Standart dasturlar:** `~/.config/bek-mimeapps.list` ga yoziladi, `mimeapps.list` o'zgarmaydi.
 - **Sessiya tugaganda** foydalanuvchi systemd'siga qo'shilgan o'zgaruvchilar olib tashlanadi, keyingi GNOME sessiyasi ularni ko'rmaydi.
 - **Paket** faqat `/usr` ga yozadi, `postinst` yoki `prerm` skriptlari yo'q.
+
+## Ubuntu'dan kelgan odam uchun
+
+- **Birinchi ishga tushish:** qobiq GNOME'dan dock sozlamasini (`dash-to-dock`), mahkamlangan dasturlarni va klaviatura tillarini bir marta o'qib oladi (`services/src/gnome.rs`), GNOME'ga hech narsa yozmaydi. Ikonka to'plami har safar GNOME'nikidan olinadi, `~/.icons` ham.
+- **Panel ikki xil:** odatda Ubuntu'dagidek, dasturlar pastdagi dockda, qolgani tepa panelda. Sozlamalar → Ko'rinishda avvalgi bitta panelga qaytsa bo'ladi.
+- **Dock yashirinishi:** oyna dock joyiga tegsa, dock ketadi. Buni qobiq kompozitor aytadigan oyna joyidan hisoblaydi. Sichqoncha pastki chetda 80 ms tursa, dock chiqadi. Chetni sezadigan 1 px'lik yuza dockdan keyin ochiladi, ya'ni uning ustida turadi: aks holda qimirlamay turgan sichqonchaning dockka o'tgani aytilmaydi va dock qaytib ketadi.
+- **Yorliqlar:** jadval `services/src/shortcuts.rs` da, Ubuntu 26.04 yorliqlari bo'yicha. `Super+V` Ubuntu'da bildirishnomalar edi, bizda Windows'dagidek nusxalanganlar tarixi, bildirishnomalar `Super+N` va `Super+M` da. Foydalanuvchining o'z buyruqlari Sozlamalar → Yorliqlarda qo'shiladi.
+- **Quvvat tugmasi:** qobiq uni logind'dan oladi (`handle-power-key`), bosilsa quvvat menyusi chiqadi. Aks holda tizim kompyuterni so'ramasdan o'chiradi. Ekran qulflangan bo'lsa, tugma hech narsa qilmaydi, uzoq bosish esa har doimgidek o'chiradi.
+- **Oyna tugmalari:** GTK dasturlari ularni `button-layout` dan oladi. Ubuntu uchala tugmani faqat `ubuntu` nomli sessiyaga beradi, GNOME'ning o'zida faqat yopish bor. Shu sabab qiymat sessiyaning o'z dconf qavatiga yoziladi.
+- **Muhit:** sessiya login qobig'i orqali qayta boshlanadi, aks holda `~/.profile` o'qilmaydi va `~/.cargo/bin` kabi yo'llar `PATH` da bo'lmaydi.
+
+## Nusxalanganlar tarixi
+
+- `ext-data-control` orqali kuzatiladi. Kompozitor uni qumdonda (sandbox) ishlamaydigan har qanday dasturga beradi, bizning tarixdan qat'i nazar.
+- Parol deb belgilangan (`x-kde-passwordManagerHint`) narsa olinmaydi. Qolgani faqat xotirada turadi, ko'pi bilan 50 ta va 96 MB. Mahkamlangani `~/.local/share/bek/clips` da, faqat egasi o'qiydigan qilib saqlanadi.
+- Nusxalagan dastur yopilsa, clipboard bo'shab qolmaydi: qobiq oxirgi narsani qayta beradi, GNOME'dagidek.
+- Tanlangan narsa darhol joylanadi: `Ctrl+V`, terminalda `Ctrl+Shift+V` bosiladi. Terminal ekani `.desktop` faylidagi `TerminalEmulator` toifasidan bilinadi, VS Code ichidagi terminal bunga kirmaydi.
+
+## Harakat
+
+- **Chastota:** kompozitor monitorning "afzal" rejimini oladi, 240 Hz monitorda bu ko'pincha 60 Hz bo'ladi. Qobiq monitorlar to'plamini birinchi ko'rganda shu o'lchamdagi eng tez rejimni qo'yadi va buni eslab qoladi, keyin foydalanuvchi tanlagani o'zgarmaydi.
+- **Yuzalar:** ochilib-yopiladigan oynachalar va dockni kompozitor suradi va shaffoflaydi (layer-shell chekkasi va `alpha-modifier`), sahifa qayta chizilmaydi. Shuning uchun kadr narxi monitor o'lchamiga bog'liq emas.
+- **Sahifa ichidagi harakat** (ikonka kattalashishi, kelgan bildirishnoma) dasturiy chiziladi: 2560 px dockda kadr o'rtacha 0,7 ms, eng ko'pi 1,8 ms. 240 Hz uchun chegara 4,2 ms.
+- **Kadr vaqti:** keyingi kadr taymer bilan emas, kompozitorning "kadr ko'rindi" xabari bilan boshlanadi (`Wayland::paced`). Avval harakat 166 Hz bilan cheklangan va xabarni kutib protsessorni band qilib turar edi.
 
 ## Sessiya
 

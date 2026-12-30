@@ -269,6 +269,9 @@ impl Window {
             What::Key(key) if is_enter(key) && self.page.app().joining.is_some() => {
                 self.page.send(crate::settings::Msg::Join);
             }
+            What::Key(key) if is_enter(key) && self.page.app().command.is_some() => {
+                self.page.send(crate::settings::Msg::CommandDone);
+            }
             what => self.done_to_page(what),
         }
     }
@@ -276,12 +279,15 @@ impl Window {
     fn keys_pressed(&mut self, key: &bek_surface::Key) {
         let alone = key.symbol == bek_surface::Keysym::Escape
             && key.held == bek_surface::Modifiers::default();
-        let name = self.page.app().pressing;
+        let (name, command) = (self.page.app().pressing, self.page.app().command.clone());
         if alone {
             self.page.send(crate::settings::Msg::Ask(crate::asked::Asked::Press(None)));
         } else if let (Some(name), Some(keys)) = (name, pressed(key)) {
             self.page.send(crate::settings::Msg::Ask(crate::asked::Asked::Press(None)));
-            self.change_shortcut(name, keys);
+            match command {
+                Some(command) => self.keep_command(command.trim(), keys),
+                None => self.change_shortcut(name, keys),
+            }
         }
     }
 
@@ -404,7 +410,8 @@ impl Window {
 
     fn next_wake(&self) -> Option<Instant> {
         let trying = self.before.as_ref().map(|_| Instant::now() + Duration::from_millis(250));
-        [self.page.next_wake(), self.said_until, trying].into_iter().flatten().min()
+        let page = self.wayland.paced(self.id, self.page.next_wake());
+        [page, self.said_until, trying].into_iter().flatten().min()
     }
 
     fn draw(&mut self) {

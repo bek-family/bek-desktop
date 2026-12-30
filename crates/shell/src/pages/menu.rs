@@ -1,10 +1,10 @@
 //! A menu over the panel: of a program there, of one in the tray, of the
-//! ground behind the windows.
+//! ground behind the windows; and of a window, by the keyboard.
 
 use bek_sdk::ui::{App, Node, icon};
 use bek_services::tray::{Choice, Item};
-use bek_surface::Toplevel;
 use bek_surface::words::t;
+use bek_surface::{Key, Keysym, Stand, Toplevel, ToplevelId};
 
 use super::{STYLE, over};
 use crate::order::{Menu as Of, Order};
@@ -16,10 +16,14 @@ pub const SIZE: (u32, u32) = (300, 560);
 pub struct Menu {
     pub desk: Desk,
     pub of: Option<Of>,
+    /// It goes down from where it opens, not up.
+    pub hangs: bool,
     /// The tray program's own menu, once it is here; and how deep in it the
     /// person is.
     pub choices: Vec<Choice>,
     pub inside: Vec<i32>,
+    /// The line of a window's the arrows are at.
+    pub chosen: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -33,6 +37,25 @@ pub enum Msg {
 
 impl Face for Menu {
     desk!();
+
+    fn key(&mut self, key: &Key) -> bool {
+        let Some(Of::Window(id)) = &self.of else {
+            return false;
+        };
+        let acts = self.acts(id);
+        let last = acts.len().max(1) - 1;
+        match key.symbol {
+            Keysym::Down => self.chosen = if self.chosen < last { self.chosen + 1 } else { 0 },
+            Keysym::Up => self.chosen = self.chosen.checked_sub(1).unwrap_or(last),
+            Keysym::Return | Keysym::KP_Enter => {
+                if let Some((_, _, order)) = acts.into_iter().nth(self.chosen) {
+                    self.update(Msg::Order(order));
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
 }
 
 /// A line of a menu.
@@ -52,9 +75,11 @@ impl App for Menu {
             Some(Of::Program(id)) => self.program(id),
             Some(Of::Tray(item)) => self.tray(item),
             Some(Of::Ground) => ground(),
+            Some(Of::Window(id)) => self.window(id),
             None => Vec::new(),
         };
-        over("menu", Node::new("x-popcard").children(lines), (Msg::Beside, Msg::Nothing))
+        let class = if self.hangs { "menu top" } else { "menu" };
+        over(class, Node::new("x-popcard").children(lines), (Msg::Beside, Msg::Nothing))
     }
 
     fn update(&mut self, message: Msg) {
@@ -88,6 +113,35 @@ fn ground() -> Vec<Node<Msg>> {
 }
 
 impl Menu {
+    /// What is done to the window: each its icon, its words' key, the order.
+    fn acts(&self, id: &ToplevelId) -> Vec<(&'static str, &'static str, Order)> {
+        let Some(window) = self.desk.state.windows.iter().find(|it| it.id() == *id) else {
+            return Vec::new();
+        };
+        let stand = |stand: Stand| Order::Stand(id.clone(), stand);
+        let large = if window.maximized {
+            ("filter_none", "restore", stand(Stand::Maximized(false)))
+        } else {
+            ("crop_square", "maximize", stand(Stand::Maximized(true)))
+        };
+        let everywhere = if window.everywhere { "only-here" } else { "everywhere" };
+        vec![
+            ("remove", "minimize", stand(Stand::Minimized)),
+            large,
+            ("aspect_ratio", "fill-screen", stand(Stand::Fullscreen(!window.fullscreen))),
+            ("push_pin", everywhere, stand(Stand::Everywhere(!window.everywhere))),
+            ("close", "close-window", Order::CloseWindow(id.clone())),
+        ]
+    }
+
+    fn window(&self, id: &ToplevelId) -> Vec<Node<Msg>> {
+        let each = self.acts(id).into_iter().enumerate();
+        let line = |(at, (glyph, words, order)): (usize, (&str, &str, Order))| {
+            line(Some(glyph), t(words), Msg::Order(order)).class_if("on", at == self.chosen)
+        };
+        each.map(line).collect()
+    }
+
     fn program(&self, id: &str) -> Vec<Node<Msg>> {
         let state = &self.desk.state;
         let of = state.on_panel().into_iter().find(|program| program.id == id);
@@ -157,7 +211,30 @@ fn window(window: &Toplevel) -> Node<Msg> {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use super::*;
+    use crate::state::State;
+
+    #[test]
+    fn a_window_is_restored_by_the_arrows_and_enter() {
+        let window = Toplevel { id: "1".into(), maximized: true, ..Toplevel::default() };
+        let id = window.id();
+        let mut menu = Menu { of: Some(Of::Window(id.clone())), ..Menu::default() };
+        menu.desk.state = Rc::new(State { windows: vec![window], ..State::default() });
+        let press = |symbol: Keysym| Key {
+            symbol,
+            text: None,
+            letter: None,
+            held: bek_surface::Modifiers::default(),
+            repeated: false,
+        };
+        for symbol in [Keysym::Up, Keysym::Down, Keysym::Down, Keysym::Return] {
+            assert!(menu.key(&press(symbol)));
+        }
+        let restored = Order::Stand(id, Stand::Maximized(false));
+        assert_eq!(menu.desk.orders, [Order::Close, restored]);
+    }
 
     #[test]
     fn a_trays_menu_is_gone_into_and_back_out_of() {

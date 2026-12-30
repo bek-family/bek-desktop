@@ -54,7 +54,10 @@ impl Window {
             Asked::Heads(heads) => self.try_heads(&heads),
             Asked::KeepHeads(keep) => self.keep_heads(keep),
             Asked::Press(name) => self.wayland.take_all_keys(self.id, name.is_some()),
-            Asked::ShortcutsBack => self.keep_shortcuts(Bound::new()),
+            Asked::ShortcutsBack => {
+                self.keep_shortcuts(shortcuts::back(&self.page.app().state.shortcuts));
+            }
+            Asked::DropCommand(keys) => self.drop_command(&keys),
             Asked::Opener(name, program) => {
                 let kinds = openers::KINDS.iter().find(|(own, _)| *own == name);
                 self.written(kinds.map_or(Ok(()), |(_, kinds)| openers::choose(kinds, &program)));
@@ -94,6 +97,8 @@ impl Window {
             Preference::Corner(corner) => own.corner = corner,
             Preference::Quiet(on) => own.quiet = on,
             Preference::Seconds(on) => own.clock_seconds = on,
+            Preference::Dock(dock) => own.dock = Some(dock),
+            Preference::Clips(on) => own.clips = on,
             Preference::LockAfter(minutes) => own.lock.after_minutes = minutes,
             Preference::LockBeforeSleep(on) => own.lock.before_sleep = on,
             Preference::SleepAfter(minutes) => own.sleep_after_minutes = minutes,
@@ -157,6 +162,18 @@ impl Window {
         {
             log::error!("the monitors are not as they were: {error}");
         }
+    }
+
+    /// The person's `command` run by `keys` from now on.
+    pub(super) fn keep_command(&mut self, command: &str, keys: Keys) {
+        let custom = self.page.app().state.shortcuts.clone();
+        self.keep_shortcuts(shortcuts::with_command(custom, command, keys));
+    }
+
+    fn drop_command(&mut self, keys: &Keys) {
+        let mut custom = self.page.app().state.shortcuts.clone();
+        custom.remove(keys);
+        self.keep_shortcuts(custom);
     }
 
     pub(super) fn change_shortcut(&mut self, name: &str, keys: Keys) {

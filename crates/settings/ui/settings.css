@@ -42,6 +42,7 @@ x-slide {
 x-slide:first-child { border-top: none; }
 x-slide > span { width: 210px; }
 x-slide > input { flex: 1; min-width: 0; }
+x-end > kbd + x-act { margin-left: 4px; }
 kbd {
   display: inline-block; padding: 4px 10px; border: 1px solid var(--bek-edge); border-radius: 9px;
   background: var(--bek-recess); font-size: 13px; font-weight: 600; white-space: nowrap;

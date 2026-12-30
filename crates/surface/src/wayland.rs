@@ -16,12 +16,15 @@ use smithay_client_toolkit::session_lock::{SessionLock, SessionLockState};
 use smithay_client_toolkit::shell::wlr_layer::LayerShell;
 use smithay_client_toolkit::shell::xdg::XdgShell;
 use smithay_client_toolkit::shm::Shm;
+use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1;
+use wayland_protocols::wp::alpha_modifier::v1::client::wp_alpha_modifier_v1::WpAlphaModifierV1;
 use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1;
 use wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibitor_v1::ZwpKeyboardShortcutsInhibitorV1;
 use wayland_protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 
 use crate::capture::Capture;
 use crate::clipboard::Clipboard;
+use crate::copied::Copied;
 use crate::heads::Heads;
 use crate::idle::Idle;
 use crate::input::Input;
@@ -73,9 +76,12 @@ pub struct Wayland {
     pub(crate) activation: Option<ActivationState>,
     pub(crate) scales: Option<WpFractionalScaleManagerV1>,
     pub(crate) viewports: Option<WpViewporter>,
+    pub(crate) alphas: Option<WpAlphaModifierV1>,
+    pub(crate) blurs: Option<ExtBackgroundEffectManagerV1>,
     pub(crate) seats: SeatState,
     pub(crate) input: Input,
     pub(crate) clipboard: Clipboard,
+    pub(crate) copied: Copied,
     pub(crate) typing: Typing,
     pub(crate) toplevels: Toplevels,
     pub(crate) workspaces: Workspaces,
@@ -113,9 +119,12 @@ impl Wayland {
             activation: ActivationState::bind(globals, queue).ok(),
             scales: globals.bind(queue, 1..=1, Ours).ok(),
             viewports: globals.bind(queue, 1..=1, Ours).ok(),
+            alphas: globals.bind(queue, 1..=1, Ours).ok(),
+            blurs: globals.bind(queue, 1..=1, Ours).ok(),
             seats: SeatState::new(globals, queue),
             input: Input::default(),
             clipboard,
+            copied: Copied::default(),
             typing: Typing::bind(globals, queue),
             toplevels: Toplevels::default(),
             workspaces: Workspaces::default(),

@@ -4,7 +4,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 
 ## Sinov joylari
 
-- **Nested (sway):** Ubuntu 26.04 chroot, ekransiz `sway`, dasturiy chizish. Avtomatik qismi `cargo xtask test`: 29 ta rasm golden bilan solishtiriladi.
+- **Nested (sway):** Ubuntu 26.04 chroot, ekransiz `sway`, dasturiy chizish. Avtomatik qismi `cargo xtask test`: 33 ta rasm golden bilan solishtiriladi.
 - **Nested (cosmic):** o'sha chroot, haqiqiy `cosmic-comp` va portal Xvfb oynasida, dasturiy chizish.
 - **VM:** QEMU, KVM'siz, Ubuntu 26.04, GDM, GNOME 50 va haqiqiy `.deb`. `cosmic-comp` to'g'ridan-to'g'ri KMS'da, bitta monitor, 3D tezlatishsiz.
 - **Chroot:** toza Ubuntu 26.04, paket o'rnatilishidan oldingi, keyingi va `purge` dan keyingi hamma fayl solishtirilgan.
@@ -30,6 +30,10 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | Ilova keshdan 300 ms ichida | Sinaldi (sway, release): buyruqdan birinchi sahifagacha 31–68 ms. Birinchi marta, keshsiz, 2 soniyacha |
 | `oʻ`, `gʻ` kiritish | Sinaldi (sway, virtual klaviatura bilan) |
 | Layout almashtirish | Sinaldi (cosmic): `Super+Space` bilan `EN → UZ`, paneldagi yozuv almashdi |
+| Ubuntu yorliqlari | Sinaldi (VM, QEMU klaviaturasi): yarim va chorak ekran, katta qilish, yashirish, ish stolini ko'rsatish, bitta dastur oynalari, oyna menyusi, buyruq bajarish, ish stollari, `Super+1…9`, skrinshotlar, qulf, quvvat, terminal, o'z buyrug'ini qo'shish va o'chirish. Soha rasmi ikki monitorda, quvvat tugmasi (ACPI) sessiyada va qulfda ham sinaldi. Klaviaturadagi boshqa maxsus tugmalar (`XF86…`) sinalmadi |
+| Dock | Sinaldi (VM, bitta va ikki monitor): oyna ostida yashirinadi, pastki chetda chiqadi, menyusi, GNOME'dan ko'chishi. Sway'da oyna joyi aytilmaydi, dock doim ustida turadi |
+| `Super+V` | Sinaldi (VM): matn, rasm, parol olinmasligi, Ptyxis va GNOME Text Editor'ga joylash, rus tilida yozib turganda, nusxalagan dastur yopilganda. Mahkamlangani keyingi sessiyada: faqat unit test |
+| Harakat | Kadr narxi o'lchandi (release, 2560 px dock): o'rtacha 0,7 ms, eng ko'pi 1,8 ms. VM 60 Hz da silliq. Haqiqiy 240 Hz monitorda ko'rilmadi |
 | Interfeys uch tilda | Sinaldi (goldenlar). Portal oynalari COSMIC tarjimasida, o'zbekchasi chala |
 | `cargo xtask check`, `cargo deny check` | Toza. `bek-sdk` ning `desktop` branch'ida `cargo xtask check` ham toza |
 | `bek-os` goldenlari | Sinaldi (QEMU): `desktop` branch'i bilan 72 ta ekran asl SDK chizganidek. Ulashda `Viewport` ga `hover: false` qo'shiladi |
@@ -66,7 +70,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 ## Ma'lum kuzatuvlar
 
 - Kamerada olingan ilk videolardan ikkitasi bo'sh chiqdi (615 bayt), keyingi 20 dan ortig'i butun. Sababi aniqlanmadi. Hozir rasmsiz video saqlanmaydi va log'ga yoziladi.
-- `cosmic-comp` ikki monitorli VM'ga kirishda bir marta Mesa'ning dasturiy chizishi ichida yiqildi (SIGSEGV), keyingi 19 kirishda takrorlanmadi.
+- `cosmic-comp` VM'da ikkinchi monitor ulanganda ba'zan Mesa'ning dasturiy chizishi (`llvmpipe`) ichida yiqiladi (SIGSEGV): yangi monitorning birinchi kadrini bo'yashda. Dockning xira foni bilan 51 ulashda 2 marta, fonsiz (bitta panel) 59 ulashda 0. Stekda faqat Mesa bor, videokarta drayveri bilan bu yo'l ishlatilmaydi. Haqiqiy kartada monitor uzib-ulash sinalmadi.
 - NVIDIA (RTX 5060, 595.112): kompozitor GNOME ichidagi oynada chizdi, Chrome'ning WebGL'i ham. To'g'ridan-to'g'ri monitorga chiqarish sinalmadi.
 - `cargo xtask nested` ning o'zi Xvfb oynasida ishga tushirildi: panel, ilovalar va alohida sozlama papkasi joyida.
 - `cargo xtask vm` ning o'zi ishga tushirilmadi: u oynali QEMU va KVM kutadi. VM sinovi alohida skript bilan qilindi.
@@ -75,7 +79,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 
 - [ ] O'rnatish, GDM'da "Bek" ni tanlash, kirish, chiqish, keyin GNOME'ga kirish: GNOME mavzusi va sozlamalari avvalgidek.
 - [ ] NVIDIA: miltillash yo'q, tashqi monitor ishlaydi, video silliq.
-- [ ] 120/144 Hz: Sozlamalar → Ekranlar'da chastota tanlanadi, scroll silliq.
+- [ ] 240 Hz: birinchi kirishda ikkala monitor 240 Hz ga o'tadi (Sozlamalar → Ekranlar), dock va scroll silliq.
 - [ ] Monitorni uzib-ulash, noutbuk qopqog'ini yopish.
 - [ ] Uyqu va uyg'onish: uyg'onganda birinchi bo'lib qulf ko'rinadi.
 - [ ] Bluetooth quloqchin: ulash, ovoz chiqishini tanlash.

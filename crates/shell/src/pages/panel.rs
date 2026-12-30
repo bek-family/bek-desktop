@@ -1,5 +1,6 @@
 //! The panel along the screen's foot: the launcher, the workspaces, the
-//! programs kept there and open, the tray, and how the computer is.
+//! programs kept there and open, the tray, and how the computer is. Where the
+//! programs have a dock of their own, it is along the top, without them.
 
 use bek_sdk::ui::{App, Node, icon};
 use bek_services::network::Networks;
@@ -8,17 +9,23 @@ use bek_services::sound::{Device, Side};
 use bek_surface::words::{t, t_with};
 
 use super::STYLE;
+use super::dock::program;
 use crate::order::{Menu, Order, Popup};
 use crate::sheet::{Desk, Face, desk};
-use crate::state::OnPanel;
+use crate::state::long_day;
 
-/// How high it is, in its own pixels.
+/// How high it is, in its own pixels: at the foot, and along the top.
 pub const HEIGHT: u32 = 56;
+pub const TOP_HEIGHT: u32 = 36;
 const ICON: u32 = 32;
 
 #[derive(Default)]
 pub struct Panel {
     pub desk: Desk,
+    /// Along the top, beside a dock.
+    pub top: bool,
+    /// The monitor it is on, by its connector.
+    pub output: String,
 }
 
 #[derive(Clone, Debug)]
@@ -36,10 +43,14 @@ impl App for Panel {
     type Msg = Msg;
 
     fn view(&self) -> Node<Msg> {
-        Node::new("x-panel")
+        let panel = Node::new("x-panel").attr("id", "panel");
+        if self.top {
+            return panel.class("top").child(self.start()).child(self.clock()).child(self.end());
+        }
+        panel
             .child(self.start())
             .child(Node::new("x-programs").children(self.programs()))
-            .child(self.end())
+            .child(self.end().child(self.clock()))
     }
 
     fn update(&mut self, message: Msg) {
@@ -76,8 +87,12 @@ fn part(class: &str, name: String, popup: Popup) -> Node<Msg> {
 
 impl Panel {
     fn start(&self) -> Node<Msg> {
-        let spaces = &self.desk.state.workspaces;
-        let space = |space: &bek_surface::Workspace| {
+        // A monitor's own alone, where each has its own.
+        let is_here = |space: &&bek_surface::Workspace| {
+            space.outputs.is_empty() || space.outputs.contains(&self.output)
+        };
+        let spaces: Vec<_> = self.desk.state.workspaces.iter().filter(is_here).collect();
+        let space = |space: &&bek_surface::Workspace| {
             Node::new("x-space")
                 .key(format!("{:?}", space.id))
                 .class_if("on", space.active)
@@ -85,37 +100,15 @@ impl Panel {
                 .attr("aria-label", t_with("workspace", &[("name", space.name.as_str().into())]))
                 .on_tap(Msg::Order(Order::GoTo(space.id.clone())))
         };
-        Node::new("x-side")
-            .child(part("launch", t("launcher"), Popup::Launcher).child(icon("apps")))
-            .child_if(
-                (spaces.len() > 1)
-                    .then(|| Node::new("x-spaces").children(spaces.iter().map(space))),
-            )
+        let launcher = part("launch", t("launcher"), Popup::Launcher).child(icon("apps"));
+        Node::new("x-side").child_if((!self.top).then_some(launcher)).child_if(
+            (spaces.len() > 1).then(|| Node::new("x-spaces").children(spaces.iter().map(space))),
+        )
     }
 
     fn programs(&self) -> Vec<Node<Msg>> {
-        self.desk.state.on_panel().iter().map(|program| self.program(program)).collect()
-    }
-
-    fn program(&self, program: &OnPanel) -> Node<Msg> {
-        let id = program.id.clone();
-        let menu = Order::Toggle(Popup::Menu(Menu::Program(id.clone())));
-        let begins = program.begins.then(|| Node::new("i").class("begins"));
-        let marks = (0..program.windows.len().min(3)).map(|_| Node::new("i")).chain(begins);
-        let calls = self.desk.state.notices.iter().filter(|it| it.notice.entry == program.id);
-        let count = calls.count();
-        Node::new("x-program")
-            .key(id.clone())
-            .class_if("active", program.is_active())
-            .class_if("begins", program.begins)
-            .attr("role", "button")
-            .attr("aria-label", program.title.clone())
-            .attr("aria-busy", program.begins.to_string())
-            .child(self.desk.art.picture(&program.icon, ICON, "widgets"))
-            .child(Node::new("x-marks").children(marks))
-            .child_if((count > 0).then(|| Node::new("x-badge").text(count.to_string())))
-            .on_tap(Msg::Order(Order::Click(id)))
-            .on_hold(Msg::Order(menu))
+        let programs = self.desk.state.on_panel();
+        programs.iter().map(|it| program(&self.desk, it, ICON, Msg::Order)).collect()
     }
 
     fn end(&self) -> Node<Msg> {
@@ -140,17 +133,20 @@ impl Panel {
                 .text(layout.to_uppercase())
                 .on_tap(Msg::Order(Order::Act(bek_protocol::bus::Act::NextLayout)))
         });
-        let new = !state.notices.is_empty();
-        let clock = part("clock", t("notifications"), Popup::Centre)
+        Node::new("x-side").class("end").children(tray).child_if(layout).child(self.status())
+    }
+
+    /// The time, and the day where there is room for it; it opens the
+    /// notifications.
+    fn clock(&self) -> Node<Msg> {
+        let state = &self.desk.state;
+        let new = !state.notices.is_empty() && !state.is_quiet();
+        let day = self.top.then(|| Node::new("span").text(long_day(state.now.date())));
+        part("clock", t("notifications"), Popup::Centre)
+            .child_if(day)
             .child(Node::new("b").text(state.clock()))
             .child_if(state.is_quiet().then(|| icon("do_not_disturb_on")))
-            .child_if((new && !state.is_quiet()).then(|| Node::new("i").class("new")));
-        Node::new("x-side")
-            .class("end")
-            .children(tray)
-            .child_if(layout)
-            .child(self.status())
-            .child(clock)
+            .child_if(new.then(|| Node::new("i").class("new")))
     }
 
     /// The network, the sound and the battery, which open the quick settings.

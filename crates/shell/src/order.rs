@@ -7,17 +7,21 @@ use bek_services::players::Turn;
 use bek_services::power::End;
 use bek_services::sound::Side;
 use bek_services::tray::Item;
-use bek_surface::{ToplevelId, WorkspaceId};
+use bek_surface::{Stand, ToplevelId, WorkspaceId};
 
 /// What opens over the windows, one at a time.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Popup {
     Launcher,
+    /// The same, for a command to be written.
+    Run,
     Quick,
     /// The notifications, and the month.
     Centre,
     Power,
     Workspaces,
+    /// What was copied.
+    Clips,
     /// A menu, where the person clicked.
     Menu(Menu),
 }
@@ -31,6 +35,8 @@ pub enum Menu {
     Tray(Item),
     /// The ground behind the windows.
     Ground,
+    /// A window, by the keyboard.
+    Window(ToplevelId),
 }
 
 /// Where something shared goes.
@@ -58,11 +64,23 @@ pub enum Order {
     Click(String),
     Raise(ToplevelId),
     CloseWindow(ToplevelId),
+    /// A window made to stand so.
+    Stand(ToplevelId, Stand),
+    /// A command, as a shell has it; in a terminal, if it is to be seen.
+    Run {
+        command: String,
+        terminal: bool,
+    },
     GoTo(WorkspaceId),
     Pin {
         program: String,
         on: bool,
     },
+    /// What was copied, by its number: pasted now; taken out; or kept for good.
+    Paste(u64),
+    DropClip(u64),
+    PinClip(u64, bool),
+    ClearClips,
     Volume(Side, u32),
     Mute(Side),
     ChooseSound(Side, String),

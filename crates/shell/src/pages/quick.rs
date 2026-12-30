@@ -72,7 +72,7 @@ impl App for Quick {
             Page::Devices => card.children(self.devices()),
             Page::Sounds => card.children(self.sounds()),
         };
-        over("corner", card, (Msg::Beside, Msg::Nothing))
+        over(self.desk.state.corner(), card, (Msg::Beside, Msg::Nothing))
     }
 
     fn update(&mut self, message: Msg) {

@@ -1,0 +1,34 @@
+From: bek-family
+Subject: A window at the edge of its monitor goes on to the next monitor
+
+The keys that put a window in a half of its monitor took it to another
+workspace when they were pressed again, out of the person's sight. It goes to
+the monitor on that side, or stays where there is none.
+
+--- a/src/input/actions.rs
++++ b/src/input/actions.rs
+@@ -836,23 +836,8 @@
+                             }
+                         }
+ 
+-                        let action = match (
+-                            direction,
+-                            self.common.config.cosmic_conf.workspaces.workspace_layout,
+-                        ) {
+-                            (Direction::Left, WorkspaceLayout::Horizontal)
+-                            | (Direction::Up, WorkspaceLayout::Vertical) => {
+-                                Action::MoveToPreviousWorkspace
+-                            }
+-                            (Direction::Right, WorkspaceLayout::Horizontal)
+-                            | (Direction::Down, WorkspaceLayout::Vertical) => {
+-                                Action::MoveToNextWorkspace
+-                            }
+-                            _ => Action::MoveToOutput(direction),
+-                        };
+-
+                         self.handle_shortcut_action(
+-                            action,
++                            Action::MoveToOutput(direction),
+                             backend_id,
+                             seat,
+                             serial,

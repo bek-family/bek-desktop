@@ -10,4 +10,4 @@ mod kept;
 mod preferences;
 
 pub use kept::{KeepError, read, write};
-pub use preferences::{Accent, Allowed, Corner, Lock, Preferences, Sense, Theme};
+pub use preferences::{Accent, Allowed, Corner, Dock, Lock, Panel, Preferences, Sense, Theme};

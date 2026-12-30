@@ -1,9 +1,10 @@
 //! What a person sets on a page, for the window to do.
 
-use bek_protocol::{Accent, Corner, Sense};
+use bek_protocol::{Accent, Corner, Dock, Sense};
 use bek_services::bluetooth::Device;
 use bek_services::cosmic::{Keyboard, Pointing};
 use bek_services::network::Key;
+use bek_services::shortcuts::Keys;
 use bek_services::sound::Side;
 use bek_surface::Head;
 
@@ -20,6 +21,8 @@ pub enum Preference {
     Corner(Corner),
     Quiet(bool),
     Seconds(bool),
+    Dock(Dock),
+    Clips(bool),
     LockAfter(u32),
     LockBeforeSleep(bool),
     SleepAfter(u32),
@@ -56,6 +59,8 @@ pub enum Asked {
     /// The next keys pressed are the shortcut's of that name.
     Press(Option<&'static str>),
     ShortcutsBack,
+    /// The person's command of these keys taken away.
+    DropCommand(Keys),
     /// Which program opens a kind of files: the kind's name, the program.
     Opener(&'static str, String),
     Store,

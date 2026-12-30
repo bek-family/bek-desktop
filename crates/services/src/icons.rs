@@ -1,5 +1,6 @@
-//! Programs' icons, by their names, as the icon themes have them: the one of
-//! the size asked for or the nearest larger, drawn once and kept.
+//! Programs' icons, by their names, as the icon themes have them, the
+//! person's own before the others: the one of the size asked for or the
+//! nearest larger, drawn once and kept.
 
 use std::collections::HashMap;
 use std::fs;
@@ -8,8 +9,10 @@ use std::path::{Path, PathBuf};
 use bek_protocol::folders;
 use resvg::{tiny_skia, usvg};
 
-/// The themes looked in, the first first: Ubuntu's, GNOME's, and the one
-/// every program puts its own in.
+use crate::gnome;
+
+/// The themes looked in after the person's, the first first: Ubuntu's,
+/// GNOME's, and the one every program puts its own in.
 const THEMES: [&str; 3] = ["Yaru", "Adwaita", "hicolor"];
 
 /// A picture: its sides, and its pixels, RGBA, alpha premultiplied.
@@ -22,6 +25,9 @@ pub struct Drawn {
 
 /// A folder of a theme's, and the sides its icons are for.
 struct Shelf {
+    /// Which theme's, by its place among them: an icon of the first that has
+    /// it is taken, of whatever size.
+    theme: usize,
     folder: PathBuf,
     least: u32,
     most: u32,
@@ -39,19 +45,19 @@ impl Icons {
     /// asked for.
     #[must_use]
     pub fn new() -> Self {
+        let shares = folders::shares().into_iter().map(|share| share.join("icons"));
         let roots: Vec<PathBuf> =
-            folders::shares().iter().map(|share| share.join("icons")).collect();
+            [folders::home().join(".icons")].into_iter().chain(shares).collect();
+        let read = |theme: &str| {
+            let path = |root: &PathBuf| root.join(theme).join("index.theme");
+            roots.iter().find_map(|root| fs::read_to_string(path(root)).ok())
+        };
         let mut shelves = Vec::new();
-        for theme in THEMES {
-            let index = roots
-                .iter()
-                .find_map(|root| fs::read_to_string(root.join(theme).join("index.theme")).ok());
-            let Some(index) = index else {
-                continue;
-            };
-            for (name, least, most) in sizes_in(&index) {
-                let folders = roots.iter().map(|root| root.join(theme).join(&name));
+        for (theme, (named, index)) in themes(gnome::icon_theme(), read).iter().enumerate() {
+            for (name, least, most) in sizes_in(index) {
+                let folders = roots.iter().map(|root| root.join(named).join(&name));
                 shelves.extend(folders.filter(|it| it.is_dir()).map(|folder| Shelf {
+                    theme,
                     folder,
                     least,
                     most,
@@ -90,12 +96,34 @@ impl Icons {
                 // One too small is worse than one too large.
                 side.saturating_sub(shelf.most) * 4
             };
-            Some((far, path))
+            Some(((shelf.theme, far), path))
         });
-        let near = in_theme.min_by_key(|(far, _)| *far).map(|(_, path)| path);
+        let near = in_theme.min_by_key(|(place, _)| *place).map(|(_, path)| path);
         let pixmaps = folders::shares().into_iter().map(|share| share.join("pixmaps"));
         near.or_else(|| pixmaps.into_iter().find_map(|folder| file_in(&folder, name)))
     }
+}
+
+/// The themes there are, each with its `index.theme`: `own`, those it says it
+/// comes after, and [`THEMES`].
+fn themes(own: Option<String>, read: impl Fn(&str) -> Option<String>) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    let mut waiting: Vec<String> = THEMES.iter().rev().map(|name| (*name).to_owned()).collect();
+    waiting.extend(own);
+    while let Some(name) = waiting.pop() {
+        if found.iter().any(|(there, _)| *there == name) {
+            continue;
+        }
+        let Some(index) = read(&name) else {
+            continue;
+        };
+        let after = index.lines().find_map(|line| line.trim().strip_prefix("Inherits="));
+        // The last of all is every program's own, whoever names it before.
+        let after = after.unwrap_or_default().split(',').map(str::trim).rev();
+        waiting.extend(after.filter(|name| !THEMES.contains(name)).map(str::to_owned));
+        found.push((name, index));
+    }
+    found
 }
 
 fn file_in(folder: &Path, name: &str) -> Option<PathBuf> {
@@ -192,6 +220,22 @@ pub fn premultiplied(mut rgba: Vec<u8>) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_persons_theme_comes_first_and_those_it_comes_after_before_the_usual() {
+        let read = |name: &str| match name {
+            "Redmi" => Some("[Icon Theme]\nInherits=White, Adwaita,hicolor".to_owned()),
+            "White" => Some("[Icon Theme]\nInherits=Redmi,gone".to_owned()),
+            "Yaru" | "hicolor" => Some(String::new()),
+            _ => None,
+        };
+        let names = |own: Option<&str>| {
+            let all = themes(own.map(str::to_owned), read);
+            all.into_iter().map(|(name, _)| name).collect::<Vec<_>>()
+        };
+        assert_eq!(names(Some("Redmi")), ["Redmi", "White", "Yaru", "hicolor"]);
+        assert_eq!(names(None), ["Yaru", "hicolor"]);
+    }
 
     #[test]
     fn a_themes_folders_are_for_the_sides_they_say() {

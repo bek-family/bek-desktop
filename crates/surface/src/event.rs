@@ -3,7 +3,7 @@
 
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
-use crate::{Content, Picture};
+use crate::{Clip, Content, Picture};
 
 /// A window, a panel or a lock's screen of a program.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -122,12 +122,17 @@ pub enum What {
     DragEnded,
     /// What was asked for by `paste` came.
     Pasted(Content),
+    /// Any program copied something, or what was copied is gone with who did
+    /// (`watch_copied`).
+    Copied(Option<Clip>),
     /// Leave to put a window in front came (`ask_token`).
     Token(String),
     /// The monitors are others.
     Outputs,
     /// The windows open, or the workspaces, are others.
     Toplevels,
+    /// A window is elsewhere, or as large as it was not.
+    ToplevelMoved,
     Workspaces,
     /// Another of the keyboard's layouts types.
     Layout,

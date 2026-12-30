@@ -18,8 +18,19 @@ pub enum Act {
     Launcher,
     SwitchNext,
     SwitchPrevious,
+    /// The windows of the program in front alone.
+    SwitchSame,
+    SwitchSameBack,
+    /// Every window put away, or those put away so brought back.
+    ShowDesktop,
+    Maximize,
+    Restore,
+    WindowMenu,
     Workspaces,
+    /// A command written and run.
+    Run,
     NextLayout,
+    PreviousLayout,
     VolumeUp,
     VolumeDown,
     Mute,
@@ -31,6 +42,12 @@ pub enum Act {
     PlayPause,
     PlayNext,
     PlayPrevious,
+    PlayStop,
+    Touchpad,
+    Wifi,
+    Bluetooth,
+    Browser,
+    Mail,
     Screenshot,
     ScreenshotWindow,
     ScreenshotArea,
@@ -40,15 +57,36 @@ pub enum Act {
     Sleep,
     Notifications,
     Quick,
+    /// What was copied, to be pasted again.
+    Clipboard,
+    /// The program of the panel at that place, from 1 to 9, clicked; and
+    /// begun anew, whether it is open or not.
+    #[serde(skip)]
+    Program(u8),
+    #[serde(skip)]
+    NewWindow(u8),
 }
 
+/// What the names of the acts that have a place begin with.
+const PROGRAM: &str = "program-";
+const NEW_WINDOW: &str = "new-window-";
+
 impl Act {
-    pub const ALL: [Self; 25] = [
+    /// All but those of a program by its place.
+    pub const ALL: [Self; 40] = [
         Self::Launcher,
         Self::SwitchNext,
         Self::SwitchPrevious,
+        Self::SwitchSame,
+        Self::SwitchSameBack,
+        Self::ShowDesktop,
+        Self::Maximize,
+        Self::Restore,
+        Self::WindowMenu,
         Self::Workspaces,
+        Self::Run,
         Self::NextLayout,
+        Self::PreviousLayout,
         Self::VolumeUp,
         Self::VolumeDown,
         Self::Mute,
@@ -60,6 +98,12 @@ impl Act {
         Self::PlayPause,
         Self::PlayNext,
         Self::PlayPrevious,
+        Self::PlayStop,
+        Self::Touchpad,
+        Self::Wifi,
+        Self::Bluetooth,
+        Self::Browser,
+        Self::Mail,
         Self::Screenshot,
         Self::ScreenshotWindow,
         Self::ScreenshotArea,
@@ -69,18 +113,32 @@ impl Act {
         Self::Sleep,
         Self::Notifications,
         Self::Quick,
+        Self::Clipboard,
     ];
 
-    /// Its name on the bus and on the command line: `volume-up`.
+    /// Its name on the bus and on the command line: `volume-up`,
+    /// `program-3`.
     #[must_use]
     pub fn name(self) -> String {
+        if let Self::Program(place) = self {
+            return format!("{PROGRAM}{place}");
+        }
+        if let Self::NewWindow(place) = self {
+            return format!("{NEW_WINDOW}{place}");
+        }
         let named = serde_json::to_value(self).ok();
         named.and_then(|name| name.as_str().map(str::to_owned)).unwrap_or_default()
     }
 
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|act| act.name() == name)
+        let placed = |begins: &str, act: fn(u8) -> Self| {
+            let place = name.strip_prefix(begins)?.parse().ok()?;
+            (1..=9).contains(&place).then(|| act(place))
+        };
+        let own = Self::ALL.into_iter().find(|act| act.name() == name);
+        own.or_else(|| placed(PROGRAM, Self::Program))
+            .or_else(|| placed(NEW_WINDOW, Self::NewWindow))
     }
 }
 
@@ -256,7 +314,11 @@ mod tests {
             assert_eq!(Act::named(&act.name()), Some(act));
         }
         assert_eq!(Act::VolumeUp.name(), "volume-up");
-        assert_eq!(Act::named("volume"), None);
+        assert_eq!(Act::named(&Act::Program(3).name()), Some(Act::Program(3)));
+        assert_eq!(Act::named("new-window-9"), Some(Act::NewWindow(9)));
+        for none in ["volume", "program-0", "program-10", "new-window-"] {
+            assert_eq!(Act::named(none), None, "{none}");
+        }
     }
 
     #[test]

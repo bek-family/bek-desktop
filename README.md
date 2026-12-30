@@ -8,7 +8,7 @@ are.
 | Program | What it is |
 | --- | --- |
 | `bek-run` | One Bek app (a `.wasm` of `bek:phone`) in one Wayland window |
-| `bek-shell` | The panel, launcher, Alt+Tab, notifications, tray, quick settings, password questions, alarms, sharing, screenshots |
+| `bek-shell` | The dock and the panel, launcher, Alt+Tab, notifications, what was copied, tray, quick settings, password questions, alarms, sharing, screenshots |
 | `bek-settings` | Displays, keyboard, look, sound, networks, power, shortcuts, default programs, the store |
 | `bek-lock` | The lock, a process of its own, and what locks when nobody is there |
 | `cosmic-comp` | The compositor: System76's, as it is (GPL-3.0) |
@@ -17,7 +17,7 @@ are.
 ## Install and remove
 
 ```sh
-sudo apt install ./bek-desktop_0.1.0_amd64.deb
+sudo apt install ./bek-desktop_0.2.0_amd64.deb
 ```
 
 Log out, choose **Bek** at the login's cogwheel, and log in.

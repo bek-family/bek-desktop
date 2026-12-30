@@ -10,6 +10,11 @@ use bek_protocol::{Accent, Preferences};
 use crate::{Result, ServiceError, cosmic};
 
 const INTERFACE: &str = "org.gnome.desktop.interface";
+const WINDOWS: &str = "org.gnome.desktop.wm.preferences";
+/// The buttons of the windows that draw their own frames, as Bek's frames
+/// have them. Ubuntu asks for them only in the session of its own name: GNOME
+/// has the last alone.
+const BUTTONS: &str = ":minimize,maximize,close";
 
 /// The person's preferences, as the other programs understand them.
 ///
@@ -24,8 +29,9 @@ pub fn apply(preferences: &Preferences) -> Result<()> {
         cosmic::write_text(name, "window_hint", &format!("Some({hint})"))?;
     }
     for (key, value) in settings_of(preferences) {
-        set(key, &value);
+        set(INTERFACE, key, &value);
     }
+    set(WINDOWS, "button-layout", BUTTONS);
     Ok(())
 }
 
@@ -52,12 +58,12 @@ fn settings_of(preferences: &Preferences) -> [(&'static str, String); 5] {
 
 /// One of GNOME's settings set, in the layer of this session; nothing in a
 /// session that has none, whose settings are GNOME's own.
-fn set(key: &str, value: &str) {
+fn set(schema: &str, key: &str, value: &str) {
     if std::env::var_os("DCONF_PROFILE").is_none() {
         return log::info!("{key} is left as it is: this session has no settings of its own");
     }
     let mut command = Command::new("gsettings");
-    command.args(["set", INTERFACE, key, value]).stdin(Stdio::null()).stderr(Stdio::null());
+    command.args(["set", schema, key, value]).stdin(Stdio::null()).stderr(Stdio::null());
     if !command.status().is_ok_and(|status| status.success()) {
         log::warn!("GTK's programs are not told of {key}");
     }

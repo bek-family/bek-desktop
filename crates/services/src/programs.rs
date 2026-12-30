@@ -37,6 +37,8 @@ pub struct Program {
     pub class: String,
     pub types: Vec<String>,
     pub actions: Vec<Action>,
+    /// A terminal: what is pressed in it is letters, `Ctrl+V` too.
+    pub emulator: bool,
     /// Not shown among the programs, though it opens files.
     pub hidden: bool,
 }
@@ -109,6 +111,7 @@ pub fn read(text: &str, language: &str) -> Option<Program> {
         class: get("StartupWMClass"),
         types: list(&get("MimeType")),
         actions: actions.collect(),
+        emulator: list(&get("Categories")).iter().any(|own| own == "TerminalEmulator"),
         hidden: is("NoDisplay"),
         ..Program::default()
     })
@@ -152,7 +155,8 @@ fn is_ours(entry: &Group) -> bool {
 }
 
 /// Whether the program `name` is on the path; nothing named is.
-fn is_there(name: &str) -> bool {
+#[must_use]
+pub fn is_there(name: &str) -> bool {
     if name.is_empty() || name.starts_with('/') {
         return name.is_empty() || Path::new(name).exists();
     }

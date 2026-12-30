@@ -1,13 +1,18 @@
-//! The keys that do something wherever one is, and others in their place.
+//! The keys that do something wherever one is, and others in their place;
+//! and the person's own commands, each by its keys.
 
-use bek_sdk::ui::{ListTile, Node, Weight, button, icon, section};
-use bek_services::shortcuts::{Keys, Modifier, all, keys_of};
+use bek_sdk::ui::{FieldKind, ListTile, Node, Weight, button, field, icon};
+use bek_services::shortcuts::{Bound, Group, Keys, Modifier, all, back, commands, keys_of};
 use bek_surface::words::t;
 use bek_surface::{Key, Keysym};
 
-use super::ask;
+use super::{ask, group};
 use crate::asked::Asked;
 use crate::settings::{Msg, Settings, over};
+
+/// The shortcut whose keys are waited for, when it is the command just
+/// written: no name of the desktop's own.
+pub const COMMAND: &str = "command";
 
 impl Settings {
     pub fn shortcuts(&self) -> Vec<Node<Msg>> {
@@ -19,13 +24,65 @@ impl Settings {
                 .on_tap(ask(Asked::Press(Some(shortcut.name))))
                 .into()
         };
-        let back = (!own.is_empty()).then(|| {
+        let changed = back(own) != *own;
+        let back = changed.then(|| {
             button(t("shortcuts-back"), Weight::Quiet, ask(Asked::ShortcutsBack)).class("small")
         });
         let about = Node::new("p").class("about").text(t("shortcuts-about"));
-        let rows: Vec<Node<Msg>> = all().into_iter().map(row).collect();
-        [about, section(rows)].into_iter().chain(back).collect()
+        let shortcuts = all();
+        let of = |of: Group| {
+            let rows = shortcuts.iter().filter(|it| it.group == of).cloned().map(row);
+            group(t(of.name()), rows.collect())
+        };
+        let mut page = vec![about];
+        page.extend(own_commands(own));
+        page.extend(Group::ALL.into_iter().flat_map(of));
+        page.extend(back);
+        page
     }
+
+    /// The command written goes on to its keys, once there is one.
+    pub fn command_done(&mut self) {
+        if self.command.as_ref().is_some_and(|command| !command.trim().is_empty()) {
+            self.pressing = Some(COMMAND);
+            self.asked.push(Asked::Press(Some(COMMAND)));
+        }
+    }
+}
+
+/// The person's commands, and the way to one more.
+fn own_commands(own: &Bound) -> Vec<Node<Msg>> {
+    let row = |(keys, command): (Keys, String)| {
+        let said = Node::new("kbd").text(keys.said());
+        let gone = Node::new("x-act")
+            .class("plain")
+            .attr("role", "button")
+            .attr("aria-label", t("remove"))
+            .child(icon("delete"))
+            .on_tap(ask(Asked::DropCommand(keys)));
+        ListTile::new(command).trailing(Node::new("x-end").child(said).child(gone)).into()
+    };
+    let mut rows: Vec<Node<Msg>> = commands(own).into_iter().map(row).collect();
+    let add = button(t("add-command"), Weight::Tonal, Msg::Command(Some(String::new())));
+    rows.push(Node::new("x-choice").child(add.class("small")));
+    group(t("own-commands"), rows)
+}
+
+/// A command asked for, before its keys.
+pub fn asks_command(command: &str) -> Node<Msg> {
+    let typed = |command| Msg::Command(Some(command));
+    let field = field(t("command"), (command, "firefox --private-window"), FieldKind::Text, typed);
+    let next = button(t("choose-keys"), Weight::Filled, Msg::CommandDone);
+    let next = if command.trim().is_empty() { next.attr("disabled", "") } else { next };
+    let acts = Node::new("x-hbox")
+        .class("apply")
+        .child(button(t("cancel"), Weight::Quiet, Msg::Command(None)))
+        .child(next);
+    let card = Node::new("x-card")
+        .child(Node::new("h3").text(t("add-command")))
+        .child(field.focus())
+        .child(acts);
+    over(card, Msg::Command(None))
 }
 
 /// The keys of the shortcut waited for.
@@ -82,6 +139,20 @@ mod tests {
     fn press(symbol: Keysym, letter: Option<char>, held: Modifiers) -> Option<Keys> {
         let text = letter.map(String::from);
         pressed(&Key { symbol, text, letter, held, repeated: false })
+    }
+
+    #[test]
+    fn a_command_is_written_before_its_keys_are_waited_for() {
+        use bek_sdk::ui::App as _;
+        let mut settings = Settings::default();
+        settings.update(Msg::Command(Some("  ".into())));
+        settings.update(Msg::CommandDone);
+        assert_eq!((settings.pressing, settings.asked.len()), (None, 0), "nothing to run");
+        settings.update(Msg::Command(Some("kooha".into())));
+        settings.update(Msg::CommandDone);
+        assert_eq!(settings.pressing, Some(COMMAND));
+        settings.update(Msg::Ask(Asked::Press(None)));
+        assert_eq!((settings.pressing, settings.command), (None, None), "given up");
     }
 
     #[test]

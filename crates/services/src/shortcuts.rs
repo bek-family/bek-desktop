@@ -48,6 +48,12 @@ pub enum Way {
     Down,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Resize {
+    Inwards,
+    Outwards,
+}
+
 /// What keys do, as the compositor names it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Does {
@@ -63,9 +69,14 @@ pub enum Does {
     MoveToWorkspace(u8),
     PreviousWorkspace,
     NextWorkspace,
+    LastWorkspace,
     MoveToPreviousWorkspace,
     MoveToNextWorkspace,
+    MoveToLastWorkspace,
     MoveToOutput(Way),
+    /// The arrows make the window larger, or smaller, until the keys are let
+    /// go.
+    Resizing(Resize),
     ToggleTiling,
     ToggleWindowFloating,
     ToggleOrientation,
@@ -78,11 +89,44 @@ pub enum Does {
 
 pub type Bound = BTreeMap<Keys, Does>;
 
+/// What begins a command that is to have the person's own folders, and what
+/// after that one of the person's.
+const OWN: &str = "bek-session --own ";
+const SHELL: &str = "sh -c ";
+
+/// What a shortcut is for: those of one are shown together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Windows,
+    Workspaces,
+    Desktop,
+    Pictures,
+    Programs,
+}
+
+impl Group {
+    pub const ALL: [Self; 5] =
+        [Self::Windows, Self::Workspaces, Self::Desktop, Self::Pictures, Self::Programs];
+
+    /// Its name's key in the settings' words.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Windows => "keys-of-windows",
+            Self::Workspaces => "keys-of-workspaces",
+            Self::Desktop => "keys-of-desktop",
+            Self::Pictures => "keys-of-pictures",
+            Self::Programs => "keys-of-programs",
+        }
+    }
+}
+
 /// A shortcut the settings show: the key of its name in their words, its
 /// keys as the desktop comes, and what it does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Shortcut {
     pub name: &'static str,
+    pub group: Group,
     pub keys: Keys,
     pub does: Does,
 }
@@ -107,76 +151,179 @@ impl Keys {
     /// As a person reads them: `Super + Shift + Q`.
     #[must_use]
     pub fn said(&self) -> String {
-        let key = self.key.as_ref().map(|key| {
-            let one = key.chars().count() == 1;
-            if one { key.to_uppercase() } else { key.replace('_', " ") }
+        let key = self.key.as_ref().map(|key| match key.as_str() {
+            "grave" => "`".to_owned(),
+            "equal" => "=".to_owned(),
+            "minus" => "-".to_owned(),
+            "space" => "Space".to_owned(),
+            one if one.chars().count() == 1 => one.to_uppercase(),
+            key => key.replace('_', " "),
         });
         let held = self.modifiers.iter().map(|modifier| format!("{modifier:?}"));
         held.chain(key).collect::<Vec<_>>().join(" + ")
     }
 }
 
-/// Those a person may change, in the order they are shown.
+/// Something the shell is asked to do.
+fn act(act: &str) -> Does {
+    Does::Spawn(format!("bek-shell do {act}"))
+}
+
+/// A program run. The compositor's own folders are not the person's programs'.
+fn run(command: &str) -> Does {
+    Does::Spawn(format!("{OWN}{command}"))
+}
+
+/// Those a person may change, in the order they are shown. Where Ubuntu has
+/// keys for the same, these are they.
 #[must_use]
 pub fn all() -> Vec<Shortcut> {
-    let act = |act: &str| Does::Spawn(format!("bek-shell do {act}"));
-    // The compositor's own folders are not the person's programs'.
-    let run = |command: &str| Does::Spawn(format!("bek-session --own {command}"));
-    let listed = [
-        ("launcher", "Super", act("launcher")),
+    let groups: [(Group, &[Listed]); 5] = [
+        (Group::Windows, &windows()),
+        (Group::Workspaces, &workspaces()),
+        (Group::Desktop, &desktop()),
+        (Group::Pictures, &pictures()),
+        (Group::Programs, &programs()),
+    ];
+    let shortcut = |group: Group, (name, written, does): &Listed| Shortcut {
+        name,
+        group,
+        keys: keys(written),
+        does: does.clone(),
+    };
+    groups.iter().flat_map(|(group, all)| all.iter().map(|one| shortcut(*group, one))).collect()
+}
+
+/// A shortcut as it is listed here: its name, its keys, what it does.
+type Listed = (&'static str, &'static str, Does);
+
+fn windows() -> [Listed; 18] {
+    [
         ("switch-windows", "Alt+Tab", act("switch-next")),
         ("switch-back", "Alt+Shift+Tab", act("switch-previous")),
+        ("switch-same", "Alt+grave", act("switch-same")),
+        ("close-window", "Alt+F4", Does::Close),
+        ("minimize", "Super+h", Does::Minimize),
+        ("maximize", "Super+Up", act("maximize")),
+        ("restore", "Super+Down", act("restore")),
+        ("half-left", "Super+Left", Does::Move(Way::Left)),
+        ("half-right", "Super+Right", Does::Move(Way::Right)),
+        ("half-top", "Super+Ctrl+Up", Does::Move(Way::Up)),
+        ("half-bottom", "Super+Ctrl+Down", Does::Move(Way::Down)),
+        ("display-left", "Super+Shift+Left", Does::MoveToOutput(Way::Left)),
+        ("display-right", "Super+Shift+Right", Does::MoveToOutput(Way::Right)),
+        ("show-desktop", "Super+d", act("show-desktop")),
+        ("fill-screen", "Super+F11", Does::Fullscreen),
+        ("resize", "Alt+F8", Does::Resizing(Resize::Outwards)),
+        ("window-menu", "Alt+space", act("window-menu")),
+        ("tiling", "Super+y", Does::ToggleTiling),
+    ]
+}
+
+fn workspaces() -> [Listed; 5] {
+    [
         ("workspaces", "Super+w", act("workspaces")),
         ("workspace-before", "Super+Ctrl+Left", Does::PreviousWorkspace),
         ("workspace-after", "Super+Ctrl+Right", Does::NextWorkspace),
-        ("close-window", "Super+q", Does::Close),
-        ("maximize", "Super+m", Does::Maximize),
-        ("fill-screen", "Super+F11", Does::Fullscreen),
-        ("tiling", "Super+y", Does::ToggleTiling),
-        ("next-layout", "Super+space", act("next-layout")),
-        ("lock", "Super+Escape", run("bek-lock")),
-        ("quick", "Super+s", act("quick")),
-        ("notifications", "Super+n", act("notifications")),
-        ("screenshot", "Print", act("screenshot")),
-        ("screenshot-window", "Alt+Print", act("screenshot-window")),
-        ("screenshot-area", "Shift+Print", act("screenshot-area")),
-        ("files", "Super+e", run("xdg-open .")),
-        ("terminal", "Super+t", run("xdg-terminal-exec")),
-        ("settings", "Super+i", run("bek-settings")),
-        ("log-out", "Super+Shift+Escape", act("power")),
-    ];
-    let shortcut = |(name, written, does): (&'static str, &str, Does)| Shortcut {
-        name,
-        keys: keys(written),
-        does,
-    };
-    listed.map(shortcut).to_vec()
+        ("window-before", "Super+Shift+Page_Up", Does::MoveToPreviousWorkspace),
+        ("window-after", "Super+Shift+Page_Down", Does::MoveToNextWorkspace),
+    ]
 }
 
-/// The keyboard's own buttons, and what is as every desktop has it: not a
-/// person's to change here.
-fn others() -> Vec<(&'static str, Does)> {
-    let act = |act: &str| Does::Spawn(format!("bek-shell do {act}"));
-    vec![
-        ("Alt+F4", Does::Close),
+fn desktop() -> [Listed; 11] {
+    [
+        ("launcher", "Super", act("launcher")),
+        ("run", "Alt+F2", act("run")),
+        ("quick", "Super+s", act("quick")),
+        ("clipboard", "Super+v", act("clipboard")),
+        ("notifications", "Super+n", act("notifications")),
+        ("next-layout", "Super+space", act("next-layout")),
+        ("displays", "Super+p", run("bek-settings displays")),
+        ("zoom-in", "Super+Alt+equal", Does::ZoomIn),
+        ("zoom-out", "Super+Alt+minus", Does::ZoomOut),
+        ("lock", "Super+l", run("bek-lock")),
+        ("log-out", "Ctrl+Alt+Delete", act("power")),
+    ]
+}
+
+fn pictures() -> [Listed; 3] {
+    [
+        ("screenshot-area", "Print", act("screenshot-area")),
+        ("screenshot", "Shift+Print", act("screenshot")),
+        ("screenshot-window", "Alt+Print", act("screenshot-window")),
+    ]
+}
+
+fn programs() -> [Listed; 3] {
+    [
+        ("files", "Super+e", run("xdg-open .")),
+        ("terminal", "Ctrl+Alt+t", run("xdg-terminal-exec")),
+        ("settings", "Super+i", run("bek-settings")),
+    ]
+}
+
+/// Other keys for the same, as other desktops have them, and what is not
+/// shown to be changed: of windows, of workspaces, of the desktop.
+fn others() -> impl Iterator<Item = (&'static str, Does)> {
+    let windows = [
         ("Super+Tab", act("switch-next")),
         ("Super+Shift+Tab", act("switch-previous")),
-        ("Super+Left", Does::Focus(Way::Left)),
-        ("Super+Right", Does::Focus(Way::Right)),
-        ("Super+Up", Does::Focus(Way::Up)),
-        ("Super+Down", Does::Focus(Way::Down)),
-        ("Super+Shift+Left", Does::Move(Way::Left)),
-        ("Super+Shift+Right", Does::Move(Way::Right)),
-        ("Super+Shift+Up", Does::Move(Way::Up)),
-        ("Super+Shift+Down", Does::Move(Way::Down)),
-        ("Super+Ctrl+Shift+Left", Does::MoveToPreviousWorkspace),
-        ("Super+Ctrl+Shift+Right", Does::MoveToNextWorkspace),
-        ("Super+Alt+Shift+Left", Does::MoveToOutput(Way::Left)),
-        ("Super+Alt+Shift+Right", Does::MoveToOutput(Way::Right)),
+        ("Alt+Shift+grave", act("switch-same-back")),
+        ("Super+grave", act("switch-same")),
+        ("Super+Shift+grave", act("switch-same-back")),
+        ("Super+q", Does::Close),
+        ("Alt+F10", Does::Maximize),
+        ("Ctrl+Alt+d", act("show-desktop")),
+        ("Super+Shift+Up", Does::MoveToOutput(Way::Up)),
+        ("Super+Shift+Down", Does::MoveToOutput(Way::Down)),
+        ("Super+Ctrl+Alt+Left", Does::Focus(Way::Left)),
+        ("Super+Ctrl+Alt+Right", Does::Focus(Way::Right)),
+        ("Super+Ctrl+Alt+Up", Does::Focus(Way::Up)),
+        ("Super+Ctrl+Alt+Down", Does::Focus(Way::Down)),
         ("Super+g", Does::ToggleWindowFloating),
         ("Super+o", Does::ToggleOrientation),
+    ];
+    windows.into_iter().chain(other_workspaces()).chain(other_desktop())
+}
+
+fn other_workspaces() -> [(&'static str, Does); 16] {
+    [
+        ("Super+Page_Up", Does::PreviousWorkspace),
+        ("Super+Page_Down", Does::NextWorkspace),
+        ("Super+Home", Does::Workspace(1)),
+        ("Super+End", Does::LastWorkspace),
+        ("Ctrl+Alt+Left", Does::PreviousWorkspace),
+        ("Ctrl+Alt+Right", Does::NextWorkspace),
+        ("Super+Alt+Left", Does::PreviousWorkspace),
+        ("Super+Alt+Right", Does::NextWorkspace),
+        ("Super+Shift+Home", Does::MoveToWorkspace(1)),
+        ("Super+Shift+End", Does::MoveToLastWorkspace),
+        ("Super+Ctrl+Shift+Left", Does::MoveToPreviousWorkspace),
+        ("Super+Ctrl+Shift+Right", Does::MoveToNextWorkspace),
+        ("Ctrl+Alt+Shift+Left", Does::MoveToPreviousWorkspace),
+        ("Ctrl+Alt+Shift+Right", Does::MoveToNextWorkspace),
+        ("Super+Alt+Shift+Left", Does::MoveToPreviousWorkspace),
+        ("Super+Alt+Shift+Right", Does::MoveToNextWorkspace),
+    ]
+}
+
+fn other_desktop() -> [(&'static str, Does); 9] {
+    [
+        ("Super+a", act("launcher")),
+        ("Super+m", act("notifications")),
+        ("Super+Shift+space", act("previous-layout")),
         ("Super+equal", Does::ZoomIn),
         ("Super+minus", Does::ZoomOut),
+        ("Super+Escape", run("bek-lock")),
+        ("Super+Shift+Escape", act("power")),
+        ("Super+Shift+s", act("screenshot-area")),
+        ("Super+t", run("xdg-terminal-exec")),
+    ]
+}
+
+/// The buttons a keyboard has for something.
+fn buttons() -> Vec<(&'static str, Does)> {
+    vec![
         ("XF86AudioRaiseVolume", act("volume-up")),
         ("XF86AudioLowerVolume", act("volume-down")),
         ("XF86AudioMute", act("mute")),
@@ -186,22 +333,87 @@ fn others() -> Vec<(&'static str, Does)> {
         ("XF86KbdBrightnessUp", act("brighter-keys")),
         ("XF86KbdBrightnessDown", act("dimmer-keys")),
         ("XF86AudioPlay", act("play-pause")),
+        ("XF86AudioPause", act("play-pause")),
+        ("XF86AudioStop", act("play-stop")),
         ("XF86AudioNext", act("play-next")),
         ("XF86AudioPrev", act("play-previous")),
+        ("XF86AudioMedia", run("bek-run music")),
+        ("XF86Calculator", run("bek-run calculator")),
+        ("XF86WWW", act("browser")),
+        ("XF86HomePage", act("browser")),
+        ("XF86Mail", act("mail")),
+        ("XF86Explorer", run("xdg-open .")),
+        ("XF86Search", act("launcher")),
+        ("XF86Tools", run("bek-settings")),
+        ("XF86Display", run("bek-settings displays")),
+        ("XF86TouchpadToggle", act("touchpad")),
+        ("XF86WLAN", act("wifi")),
+        ("XF86Bluetooth", act("bluetooth")),
+        ("XF86ScreenSaver", run("bek-lock")),
+        ("XF86Sleep", act("sleep")),
+        ("XF86Suspend", act("sleep")),
         ("XF86PowerOff", act("power")),
     ]
+}
+
+/// What the numbers do: the programs of the panel by their places, begun
+/// anew with Ctrl, and the workspaces with Alt, and with Shift for the window.
+fn numbers() -> impl Iterator<Item = (Keys, Does)> {
+    (1..=9).flat_map(|number: u8| {
+        [
+            (keys(&format!("Super+{number}")), act(&format!("program-{number}"))),
+            (keys(&format!("Super+Ctrl+{number}")), act(&format!("new-window-{number}"))),
+            (keys(&format!("Super+Alt+{number}")), Does::Workspace(number)),
+            (keys(&format!("Super+Shift+{number}")), Does::MoveToWorkspace(number)),
+        ]
+    })
+}
+
+fn every() -> impl Iterator<Item = (Keys, Does)> {
+    let own = all().into_iter().map(|shortcut| (shortcut.keys, shortcut.does));
+    let others = others().chain(buttons());
+    own.chain(others.map(|(written, does)| (keys(written), does))).chain(numbers())
 }
 
 /// All the desktop comes with, as its `defaults` file has them.
 #[must_use]
 pub fn defaults() -> Bound {
-    let own = all().into_iter().map(|shortcut| (shortcut.keys, shortcut.does));
-    let others = others().into_iter().map(|(written, does)| (keys(written), does));
-    let to = |number: u8| {
-        let go = (keys(&format!("Super+{number}")), Does::Workspace(number));
-        [go, (keys(&format!("Super+Shift+{number}")), Does::MoveToWorkspace(number))]
+    every().collect()
+}
+
+/// The commands the person has keys for, by their keys.
+#[must_use]
+pub fn commands(custom: &Bound) -> Vec<(Keys, String)> {
+    let command = |does: &Does| match does {
+        Does::Spawn(all) => unquoted(all.strip_prefix(OWN)?.strip_prefix(SHELL)?),
+        _ => None,
     };
-    own.chain(others).chain((1..=9).flat_map(to)).collect()
+    custom.iter().filter_map(|(keys, does)| Some((keys.clone(), command(does)?))).collect()
+}
+
+/// `command`, whatever a shell understands, run by `keys` from now on.
+#[must_use]
+pub fn with_command(mut custom: Bound, command: &str, keys: Keys) -> Bound {
+    custom.insert(keys, run(&format!("{SHELL}{}", quoted(command))));
+    custom
+}
+
+/// The person's shortcuts as the desktop comes with them again; their own
+/// commands stay.
+#[must_use]
+pub fn back(custom: &Bound) -> Bound {
+    let own = commands(custom).into_iter();
+    own.fold(Bound::new(), |all, (keys, command)| with_command(all, &command, keys))
+}
+
+/// `words` as one word of the shell's.
+fn quoted(words: &str) -> String {
+    format!("'{}'", words.replace('\'', r"'\''"))
+}
+
+fn unquoted(word: &str) -> Option<String> {
+    let inside = word.strip_prefix('\'')?.strip_suffix('\'')?;
+    Some(inside.replace(r"'\''", "'"))
 }
 
 /// What the person has in the place of the desktop's.
@@ -266,6 +478,30 @@ mod tests {
         }
         let written: Bound = ron::from_str(&std::fs::read_to_string(FILE).unwrap()).unwrap();
         assert_eq!(written, defaults());
+    }
+
+    #[test]
+    fn no_keys_do_two_things() {
+        let mut seen = Bound::new();
+        for (keys, does) in every() {
+            let before = seen.insert(keys.clone(), does.clone());
+            assert_eq!(before, None, "{} does {does:?} too", keys.said());
+        }
+    }
+
+    #[test]
+    fn a_persons_command_is_kept_whatever_is_in_it_and_as_the_others_go_back() {
+        let command = "echo 'salom' > ~/a.txt && kooha";
+        let own = with_command(Bound::new(), command, keys("Super+Shift+r"));
+        let does = &own[&keys("Super+Shift+r")];
+        let whole = r"bek-session --own sh -c 'echo '\''salom'\'' > ~/a.txt && kooha'";
+        assert_eq!(*does, Does::Spawn(whole.to_owned()));
+        let shortcuts = all();
+        let lock = shortcuts.iter().find(|it| it.name == "lock").unwrap();
+        let own = changed(own, lock, keys("Super+x"));
+        assert_eq!(commands(&own), [(keys("Super+Shift+r"), command.to_owned())]);
+        assert_eq!(back(&own).len(), 1);
+        assert_eq!(keys_of(lock, &back(&own)), Some(keys("Super+l")));
     }
 
     #[test]

@@ -1,6 +1,8 @@
 //! The shell's pages.
 
 pub mod centre;
+pub mod clips;
+pub mod dock;
 pub mod launcher;
 pub mod leave;
 pub mod level;

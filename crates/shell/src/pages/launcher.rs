@@ -1,9 +1,10 @@
 //! The launcher: every program there is, looked for by a part of its name in
-//! any of its languages, and begun by a click or by the keyboard.
+//! any of its languages, and begun by a click or by the keyboard; or a command
+//! written and run.
 
-use bek_sdk::ui::{App, Node, search};
-use bek_services::programs::{Program, found};
-use bek_surface::words::t;
+use bek_sdk::ui::{App, Node, icon, search};
+use bek_services::programs::{Program, found, is_there};
+use bek_surface::words::{t, t_with};
 use bek_surface::{Key, Keysym};
 
 use super::{STYLE, over, round};
@@ -18,7 +19,11 @@ const ICON: u32 = 48;
 #[derive(Default)]
 pub struct Launcher {
     pub desk: Desk,
+    /// It is there for a command, not for a program.
+    runs: bool,
     words: String,
+    /// What is written is a command of the computer's.
+    is_command: bool,
     chosen: usize,
     /// The program whose actions are shown.
     actions: Option<String>,
@@ -34,13 +39,37 @@ pub enum Msg {
     Act(String, String),
     Actions(String),
     Pin(String, bool),
+    Run,
     Power,
     Settings,
 }
 
 impl Launcher {
+    /// The launcher as it is there for a command.
+    pub fn for_command() -> Self {
+        Self { runs: true, ..Self::default() }
+    }
+
     fn found(&self) -> Vec<&Program> {
+        if self.runs {
+            return Vec::new();
+        }
         found(&self.desk.state.programs, self.words.trim())
+    }
+
+    fn typed(&mut self, words: String) {
+        let first = words.split_whitespace().next();
+        self.is_command = first.is_some_and(is_there);
+        (self.words, self.chosen, self.actions) = (words, 0, None);
+    }
+
+    /// The command written, run: in a terminal, to see what it says.
+    fn run(&mut self, terminal: bool) {
+        let command = self.words.trim().to_owned();
+        if self.is_command {
+            self.desk.order(Order::Close);
+            self.desk.order(Order::Run { command, terminal });
+        }
     }
 
     fn begin(&mut self, program: String, exec: Option<String>) {
@@ -70,11 +99,10 @@ impl Face for Launcher {
             // In the words these move the caret, until there are none.
             Keysym::Right if self.words.is_empty() => self.step(1),
             Keysym::Left if self.words.is_empty() => self.step(-1),
-            Keysym::Return | Keysym::KP_Enter => {
-                if let Some(program) = self.chosen() {
-                    self.begin(program, None);
-                }
-            }
+            Keysym::Return | Keysym::KP_Enter => match self.chosen() {
+                Some(program) => self.begin(program, None),
+                None => self.run(key.held.control),
+            },
             Keysym::Menu => self.actions = self.chosen(),
             _ => return false,
         }
@@ -88,12 +116,13 @@ impl App for Launcher {
     fn view(&self) -> Node<Msg> {
         let programs = self.found();
         let grid = if programs.is_empty() {
-            Node::new("p").class("empty").text(t("nothing-found"))
+            self.command()
         } else {
             let each = programs.iter().enumerate();
             Node::new("x-grid").children(each.map(|(at, program)| self.program(at, program)))
         };
-        let field = search((&self.words, &t("find-program")), Msg::Typed).focus();
+        let asks = t(if self.runs { "write-command" } else { "find-program" });
+        let field = search((&self.words, &asks), Msg::Typed).focus();
         let head = Node::new("x-hbox")
             .class("head")
             .child(field)
@@ -110,7 +139,8 @@ impl App for Launcher {
         match message {
             Msg::Nothing => self.actions = None,
             Msg::Beside => self.desk.order(Order::Close),
-            Msg::Typed(words) => (self.words, self.chosen, self.actions) = (words, 0, None),
+            Msg::Typed(words) => self.typed(words),
+            Msg::Run => self.run(false),
             Msg::Begin(program) => self.begin(program, None),
             Msg::Act(program, exec) => self.begin(program, Some(exec)),
             Msg::Actions(program) => self.actions = Some(program),
@@ -129,6 +159,25 @@ impl App for Launcher {
 }
 
 impl Launcher {
+    /// What stands where no program is found: the command written, or that
+    /// there is nothing.
+    fn command(&self) -> Node<Msg> {
+        if !self.is_command {
+            let words = if self.runs { "command-about" } else { "nothing-found" };
+            return Node::new("p").class("empty").text(t(words));
+        }
+        let named = [("command", self.words.trim().into())];
+        let words = Node::new("x-text")
+            .child(Node::new("b").text(t_with("run-command", &named)))
+            .child(Node::new("small").text(t("command-about")));
+        Node::new("x-lineup")
+            .class("on")
+            .attr("role", "button")
+            .child(icon("code"))
+            .child(words)
+            .on_tap(Msg::Run)
+    }
+
     fn program(&self, at: usize, program: &Program) -> Node<Msg> {
         let id = program.id.clone();
         Node::new("x-tilebox")
@@ -195,6 +244,23 @@ mod tests {
         assert!(launcher.key(&press(Keysym::Return)));
         let begun = Order::Launch { program: "fayllar".to_owned(), exec: None };
         assert_eq!(launcher.desk.orders, [Order::Close, begun]);
+    }
+
+    #[test]
+    fn a_command_is_run_where_no_program_is_found_and_by_ctrl_in_a_terminal() {
+        let mut launcher = launcher();
+        launcher.update(Msg::Typed("no-such-command -a".to_owned()));
+        launcher.key(&press(Keysym::Return));
+        assert_eq!(launcher.desk.orders, []);
+        launcher.update(Msg::Typed("sh -c true".to_owned()));
+        let mut seen = press(Keysym::Return);
+        seen.held.control = true;
+        launcher.key(&seen);
+        let run = Order::Run { command: "sh -c true".to_owned(), terminal: true };
+        assert_eq!(launcher.desk.orders, [Order::Close, run]);
+        let mut asked = Launcher::for_command();
+        asked.update(Msg::Typed("f".to_owned()));
+        assert!(asked.found().is_empty(), "programs are not looked for");
     }
 
     #[test]

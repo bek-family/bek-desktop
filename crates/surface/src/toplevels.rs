@@ -25,6 +25,10 @@ use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_tople
 use crate::wayland::Ours;
 use crate::{Wayland, What, WorkspaceId};
 
+/// Which version of the compositor's managing of windows has those that are
+/// on every workspace.
+const EVERYWHERE: u32 = 3;
+
 /// A window of any program's, by the compositor's name for it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ToplevelId(String);
@@ -41,6 +45,8 @@ pub struct Toplevel {
     pub minimized: bool,
     pub maximized: bool,
     pub fullscreen: bool,
+    /// On every workspace of its monitor.
+    pub everywhere: bool,
     /// The monitors it is on, by their connectors, and its workspaces.
     pub outputs: Vec<String>,
     pub workspaces: Vec<WorkspaceId>,
@@ -53,13 +59,29 @@ impl Toplevel {
     }
 }
 
+/// How a window is to stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stand {
+    Minimized,
+    Maximized(bool),
+    Fullscreen(bool),
+    Everywhere(bool),
+}
+
 /// A window as the compositor tells of it: what it says is told as a whole.
 struct Told {
     handle: ExtForeignToplevelHandleV1,
     standing: Option<ZcosmicToplevelHandleV1>,
     coming: Toplevel,
     shown: Option<Toplevel>,
+    /// Where it is on each monitor it is on, by the monitor's connector:
+    /// left, top, width, height.
+    places: Vec<(String, Place)>,
+    moved: bool,
 }
+
+/// Left, top, width, height.
+type Place = (i32, i32, i32, i32);
 
 /// The windows open, once a program watches them.
 #[derive(Default)]
@@ -105,6 +127,15 @@ impl Wayland {
         self.toplevels.told.iter().filter_map(|told| told.shown.clone()).collect()
     }
 
+    /// Where the window is on a monitor, in that monitor's own pixels: left,
+    /// top, width, height. None, when it is not on it, or the compositor does
+    /// not say.
+    #[must_use]
+    pub fn place_on(&self, id: &ToplevelId, output: &str) -> Option<(i32, i32, i32, i32)> {
+        let told = self.toplevels.told.iter().find(|told| told.coming.id == id.0)?;
+        told.places.iter().find(|(name, _)| name == output).map(|(_, place)| *place)
+    }
+
     /// The window put in front, on whichever workspace it is.
     pub fn raise(&self, id: &ToplevelId) {
         let seat = self.input.seat.as_ref();
@@ -115,19 +146,26 @@ impl Wayland {
         });
     }
 
-    pub fn minimize(&self, id: &ToplevelId) {
-        self.manage(id, ZcosmicToplevelManagerV1::set_minimized);
+    /// The window made to stand so.
+    pub fn stand(&self, id: &ToplevelId, stand: Stand) {
+        self.manage(id, |manager, window| match stand {
+            Stand::Minimized => manager.set_minimized(window),
+            Stand::Maximized(true) => manager.set_maximized(window),
+            Stand::Maximized(false) => manager.unset_maximized(window),
+            Stand::Fullscreen(true) => manager.set_fullscreen(window, None),
+            Stand::Fullscreen(false) => manager.unset_fullscreen(window),
+            // The compositor may be older than these two.
+            Stand::Everywhere(_) if manager.version() < EVERYWHERE => {
+                log::warn!("the compositor has no window everywhere");
+            }
+            Stand::Everywhere(true) => manager.set_sticky(window),
+            Stand::Everywhere(false) => manager.unset_sticky(window),
+        });
     }
 
     /// The window asked to close, as its own button would.
     pub fn ask_to_close(&self, id: &ToplevelId) {
         self.manage(id, ZcosmicToplevelManagerV1::close);
-    }
-
-    pub fn maximize(&self, id: &ToplevelId, on: bool) {
-        self.manage(id, |manager, window| {
-            if on { manager.set_maximized(window) } else { manager.unset_maximized(window) }
-        });
     }
 
     fn manage(
@@ -148,18 +186,21 @@ impl Wayland {
         let Some(told) = self.toplevels.of_handle(handle) else {
             return;
         };
+        let moved = std::mem::take(&mut told.moved);
         if told.shown.as_ref() != Some(&told.coming) {
             told.shown = Some(told.coming.clone());
             self.tell(None, What::Toplevels);
+        } else if moved {
+            self.tell(None, What::ToplevelMoved);
         }
     }
 
     fn stands(&mut self, standing: &ZcosmicToplevelHandleV1, event: StandingEvent) {
         let name = |output| self.outputs.info(output).and_then(|info| info.name);
         let output = match &event {
-            StandingEvent::OutputEnter { output } | StandingEvent::OutputLeave { output } => {
-                name(output)
-            }
+            StandingEvent::OutputEnter { output }
+            | StandingEvent::OutputLeave { output }
+            | StandingEvent::Geometry { output, .. } => name(output),
             _ => None,
         };
         let Some(told) = self.toplevels.of_standing(standing) else {
@@ -170,6 +211,12 @@ impl Wayland {
             StandingEvent::OutputEnter { .. } => window.outputs.extend(output),
             StandingEvent::OutputLeave { .. } => {
                 window.outputs.retain(|own| Some(own) != output.as_ref());
+                told.places.retain(|(own, _)| Some(own) != output.as_ref());
+            }
+            StandingEvent::Geometry { x, y, width, height, .. } => {
+                told.places.retain(|(own, _)| Some(own) != output.as_ref());
+                told.places.extend(output.map(|output| (output, (x, y, width, height))));
+                told.moved = true;
             }
             StandingEvent::ExtWorkspaceEnter { workspace } => {
                 window.workspaces.push(WorkspaceId(workspace.id()));
@@ -185,6 +232,7 @@ impl Wayland {
                 window.minimized = has(State::Minimized);
                 window.maximized = has(State::Maximized);
                 window.fullscreen = has(State::Fullscreen);
+                window.everywhere = has(State::Sticky);
             }
             _ => {}
         }
@@ -211,8 +259,9 @@ impl Dispatch2<ExtForeignToplevelListV1, Wayland> for Ours {
         if let ListEvent::Toplevel { toplevel: handle } = event {
             let info = wayland.toplevels.info.as_ref();
             let standing = info.map(|info| info.get_cosmic_toplevel(&handle, queue, Ours));
-            let coming = Toplevel::default();
-            wayland.toplevels.told.push(Told { handle, standing, coming, shown: None });
+            let (coming, shown) = (Toplevel::default(), None);
+            let told = Told { handle, standing, coming, shown, places: Vec::new(), moved: false };
+            wayland.toplevels.told.push(told);
         }
     }
 

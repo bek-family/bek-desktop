@@ -5,6 +5,7 @@
 
 pub mod bluetooth;
 pub mod cosmic;
+pub mod gnome;
 pub mod icons;
 pub mod leave;
 pub mod network;

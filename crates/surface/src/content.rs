@@ -8,13 +8,13 @@ use std::path::{Path, PathBuf};
 
 pub(crate) const FILES: &str = "text/uri-list";
 /// GNOME's files say with their list whether they are copied or cut.
-const GNOME_FILES: &str = "x-special/gnome-copied-files";
-const TEXTS: [&str; 5] =
+pub(crate) const GNOME_FILES: &str = "x-special/gnome-copied-files";
+pub(crate) const TEXTS: [&str; 5] =
     ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "STRING", "TEXT"];
 /// Pictures, those that lose nothing first.
-const PICTURES: [&str; 4] = ["image/png", "image/webp", "image/jpeg", "image/bmp"];
+pub(crate) const PICTURES: [&str; 4] = ["image/png", "image/webp", "image/jpeg", "image/bmp"];
 /// What tells the keepers of the clipboard's past not to keep it: a password.
-const SECRET: &str = "x-kde-passwordManagerHint";
+pub(crate) const SECRET: &str = "x-kde-passwordManagerHint";
 
 /// What one program gives another.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

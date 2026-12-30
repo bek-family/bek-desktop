@@ -5,14 +5,15 @@ use std::time::{Duration, Instant};
 
 use bek_services::notifying::Gone;
 use bek_services::power::Light;
-use bek_services::{ServiceError, aside, network, programs, sound};
-use bek_surface::Toplevel;
+use bek_services::{ServiceError, aside, network, openers, programs, sound};
+use bek_surface::{Stand, Toplevel};
 
 use super::acts::run_aside;
 use super::sounding::{is_running, run_app};
 use super::{Shell, Waiting, came};
 use crate::news::News;
 use crate::order::{Menu, Order, Popup, ShareTo};
+use crate::pages::panel::TOP_HEIGHT;
 use crate::pages::toasts::OWN;
 use crate::shots;
 
@@ -32,6 +33,11 @@ impl Shell {
             Order::Click(program) => self.click(&program),
             Order::Raise(window) => self.wayland.raise(&window),
             Order::CloseWindow(window) => self.wayland.ask_to_close(&window),
+            Order::Stand(window, stand) => self.wayland.stand(&window, stand),
+            Order::Run { command, terminal } => self.run(command, terminal),
+            Order::Paste(_) | Order::DropClip(_) | Order::PinClip(..) | Order::ClearClips => {
+                self.done_to_clips(&order);
+            }
             Order::GoTo(space) => self.wayland.go_to(&space),
             Order::Pin { program, on } => self.prefer(|preferences| {
                 preferences.pinned.retain(|own| *own != program);
@@ -170,8 +176,11 @@ impl Shell {
         let Some(tray) = self.services.tray.clone() else {
             return;
         };
-        let foot = self.wayland.outputs().first().map_or(0, |output| output.at.1 + output.size.1);
-        let at = (self.clicked as i32, foot);
+        let output = self.clicked.output.as_ref();
+        let (left, top) = output.map_or((0, 0), |output| output.at);
+        let foot = top + output.map_or(0, |output| output.size.1);
+        let down = if self.state.has_dock() { top + TOP_HEIGHT as i32 } else { foot };
+        let at = (left + self.clicked.at.0 as i32, down);
         self.aside("tray-failed", move || match order {
             Order::Tray(item) => tray.press(&item, at),
             Order::TrayChoice(item, id) => tray.choose(&item, id),
@@ -241,6 +250,39 @@ impl Shell {
         self.leave_for(Waiting::Run(id, words));
     }
 
+    /// A command run as a shell has it; one that is to be seen, in a terminal
+    /// that stays once it is done.
+    fn run(&mut self, command: String, terminal: bool) {
+        let words: Vec<OsString> = if terminal {
+            let stays = format!("{command}; exec \"${{SHELL:-sh}}\"");
+            ["xdg-terminal-exec", "sh", "-c"]
+                .map(OsString::from)
+                .into_iter()
+                .chain([stays.into()])
+                .collect()
+        } else {
+            vec!["sh".into(), "-c".into(), command.into()]
+        };
+        self.leave_for(Waiting::Run("command".to_owned(), words));
+    }
+
+    /// The panel's program at `place`, from 1: clicked, or begun `anew`.
+    pub(super) fn at_place(&mut self, place: u8, anew: bool) {
+        let at = usize::from(place).saturating_sub(1);
+        let Some(program) = self.state.on_panel().into_iter().nth(at) else {
+            return;
+        };
+        if anew { self.launch(&program.id, None) } else { self.click(&program.id) }
+    }
+
+    /// The program that opens `kind` begun: the person's browser, their mail.
+    pub(super) fn open_for(&mut self, kind: &str) {
+        let opener = openers::opener(&self.state.programs, kind);
+        if let Some(id) = opener.map(|program| program.id.clone()) {
+            self.click(&id);
+        }
+    }
+
     /// A program of the panel clicked: begun when it is not open; its window
     /// shown, or put away when it is in front; of several, which is asked.
     fn click(&mut self, id: &str) {
@@ -249,7 +291,7 @@ impl Shell {
         self.close();
         match &windows[..] {
             [] => self.launch(id, None),
-            [one] if one.active => self.wayland.minimize(&one.id()),
+            [one] if one.active => self.wayland.stand(&one.id(), Stand::Minimized),
             [one] => self.wayland.raise(&one.id()),
             many if many.iter().any(|window| window.active) => {
                 self.toggle(Popup::Menu(Menu::Program(id.to_owned())));

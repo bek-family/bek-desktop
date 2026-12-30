@@ -70,6 +70,47 @@ pub enum Corner {
     BottomRight,
 }
 
+/// Where the programs kept at hand and those open stand.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Panel {
+    /// In a dock of their own at the screen's foot, what else a panel has
+    /// along its top: as Ubuntu has them.
+    #[default]
+    Dock,
+    /// All on one panel along the screen's foot.
+    Bar,
+}
+
+/// The programs' dock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+#[allow(clippy::struct_excessive_bools, reason = "each is a switch of the settings")]
+pub struct Dock {
+    pub panel: Panel,
+    /// Out of the way while a window is where it stands; it comes as the
+    /// pointer reaches the screen's foot.
+    pub hides: bool,
+    /// How large its icons are, in the page's pixels.
+    pub icon: u32,
+    /// Only the windows of the workspace that shows are on it, and are gone
+    /// through by Alt+Tab.
+    pub here: bool,
+    pub trash: bool,
+}
+
+impl Dock {
+    /// The least and the most its icons are large.
+    pub const LEAST: u32 = 24;
+    pub const MOST: u32 = 64;
+}
+
+impl Default for Dock {
+    fn default() -> Self {
+        Self { panel: Panel::default(), hides: true, icon: 40, here: false, trash: true }
+    }
+}
+
 /// When the screen is locked by itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -101,6 +142,10 @@ pub struct Preferences {
     pub wallpaper: Option<PathBuf>,
     /// The programs kept on the panel, by their `.desktop` files' names.
     pub pinned: Vec<String>,
+    /// None until the shell first began: it then has it as GNOME did.
+    pub dock: Option<Dock>,
+    /// Whether what was copied is kept, to be pasted again.
+    pub clips: bool,
     /// Nothing shows or sounds as it comes.
     pub quiet: bool,
     pub corner: Corner,
@@ -123,6 +168,8 @@ impl Default for Preferences {
             language: String::new(),
             wallpaper: None,
             pinned: pinned.map(str::to_owned).to_vec(),
+            dock: None,
+            clips: true,
             quiet: false,
             corner: Corner::default(),
             lock: Lock::default(),
@@ -160,6 +207,12 @@ impl Preferences {
     #[must_use]
     pub fn is_dark(&self) -> bool {
         self.theme == Theme::Dark
+    }
+
+    /// The dock as the person has it.
+    #[must_use]
+    pub fn dock(&self) -> Dock {
+        self.dock.unwrap_or_default()
     }
 
     /// The person's locale: what they chose, else the session's.

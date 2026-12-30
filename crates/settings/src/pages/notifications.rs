@@ -18,7 +18,14 @@ impl Settings {
         let corner = chosen(t("where-shown"), &corners, preferences.corner, |corner| {
             ask(Asked::Prefer(Preference::Corner(corner)))
         });
-        let mut page = vec![bek_sdk::ui::section([quiet]), Node::new("x-card").child(corner)];
+        let clips = switched(t("clips"), t("clips-about"), preferences.clips, |on| {
+            Asked::Prefer(Preference::Clips(on))
+        });
+        let mut page = vec![
+            bek_sdk::ui::section([quiet]),
+            Node::new("x-card").child(corner),
+            bek_sdk::ui::section([clips]),
+        ];
         let senses = preferences.allowed.iter().flat_map(|(app, allowed)| {
             allowed.iter().map(move |(sense, on)| self.allows(app, *sense, *on))
         });

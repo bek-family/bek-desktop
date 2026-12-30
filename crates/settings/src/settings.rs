@@ -18,7 +18,7 @@ use crate::layouts::Known;
 use crate::pages::Page;
 use crate::pages::displays::asks_seen;
 use crate::pages::network::Joining;
-use crate::pages::shortcuts::asks_keys;
+use crate::pages::shortcuts::{asks_command, asks_keys};
 
 /// The computer and the desktop as they are set.
 #[derive(Clone, Debug, Default)]
@@ -64,6 +64,8 @@ pub struct Settings {
     pub finding: Option<String>,
     /// The shortcut whose keys are waited for.
     pub pressing: Option<&'static str>,
+    /// A command of the person's being written, for keys of its own.
+    pub command: Option<String>,
     /// What was done, or could not be, for a while.
     pub said: Option<String>,
     /// The store's app to be taken away, asked about first.
@@ -84,6 +86,8 @@ pub enum Msg {
     Join,
     Find(Option<String>),
     Remove(Option<String>),
+    Command(Option<String>),
+    CommandDone,
 }
 
 impl App for Settings {
@@ -118,6 +122,9 @@ impl App for Settings {
             Msg::Go(page) => self.go(page),
             Msg::Ask(Asked::Press(name)) => {
                 self.pressing = name;
+                if name.is_none() {
+                    self.command = None;
+                }
                 self.asked.push(Asked::Press(name));
             }
             Msg::Ask(asked) => {
@@ -141,12 +148,16 @@ impl App for Settings {
             Msg::Join => self.join(),
             Msg::Find(words) => self.finding = words,
             Msg::Remove(name) => self.removing = name,
+            Msg::Command(command) => self.command = command,
+            Msg::CommandDone => self.command_done(),
         }
     }
 
     fn back(&self) -> Option<Msg> {
         if self.pressing.is_some() {
             Some(Msg::Ask(Asked::Press(None)))
+        } else if self.command.is_some() {
+            Some(Msg::Command(None))
         } else if self.finding.is_some() {
             Some(Msg::Find(None))
         } else if self.removing.is_some() {
@@ -165,6 +176,7 @@ impl Settings {
     pub fn go(&mut self, page: Page) {
         self.page = page;
         (self.joining, self.finding, self.removing, self.draft) = (None, None, None, None);
+        self.command = None;
         match page {
             Page::Network => self.asked.push(Asked::Look),
             Page::Store if self.state.offers.is_none() => self.asked.push(Asked::Store),
@@ -197,6 +209,9 @@ impl Settings {
         }
         if let Some(name) = self.pressing {
             return Some(asks_keys(name));
+        }
+        if let Some(command) = &self.command {
+            return Some(asks_command(command));
         }
         if let Some(name) = &self.removing {
             return Some(self.asks_removal(name));

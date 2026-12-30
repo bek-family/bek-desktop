@@ -58,7 +58,7 @@ impl App for Centre {
             .child(list)
             .child(Node::new("x-divider"))
             .child(self.month());
-        over("corner", card, (Msg::Order(Order::Close), Msg::Nothing))
+        over(self.desk.state.corner(), card, (Msg::Order(Order::Close), Msg::Nothing))
     }
 
     fn update(&mut self, message: Msg) {

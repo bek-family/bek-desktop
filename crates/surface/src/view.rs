@@ -22,8 +22,10 @@ use history::History;
 use pointer::Down;
 use scroll::Wheel;
 
-/// How long a frame of what moves by itself stays at least.
-const FRAME: Duration = Duration::from_millis(6);
+/// How long a frame of what moves by itself stays at least. The compositor
+/// says when the next is due ([`Wayland::paced`](crate::Wayland::paced)): this
+/// is under the four milliseconds of the quickest screens, 240 times a second.
+const FRAME: Duration = Duration::from_millis(2);
 
 /// The page, its pictures, and the fonts it is drawn in.
 pub struct Parts<'a> {

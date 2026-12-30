@@ -1,17 +1,21 @@
 //! The surfaces of a program: windows, panels laid along a monitor's edges,
 //! and the screens of a lock; each at the scale of the monitor it is on.
 
+use std::time::Instant;
+
 use page::Change;
 use render::Canvas;
-use smithay_client_toolkit::compositor::Region;
-use smithay_client_toolkit::reexports::client::Proxy as _;
+use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
+use smithay_client_toolkit::reexports::client::{Proxy as _, QueueHandle};
 use smithay_client_toolkit::session_lock::SessionLockSurface;
 use smithay_client_toolkit::shell::WaylandSurface as _;
 use smithay_client_toolkit::shell::wlr_layer::{
     Anchor, KeyboardInteractivity, Layer, LayerSurface,
 };
 use smithay_client_toolkit::shell::xdg::window::{Window, WindowDecorations};
+use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
+use wayland_protocols::wp::alpha_modifier::v1::client::wp_alpha_modifier_surface_v1::WpAlphaModifierSurfaceV1;
 use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::WpFractionalScaleV1;
 use wayland_protocols::wp::viewporter::client::wp_viewport::WpViewport;
 
@@ -110,6 +114,13 @@ pub(crate) struct Surface {
     buffers: Buffers,
     viewport: Option<WpViewport>,
     pub fractional: Option<WpFractionalScaleV1>,
+    /// How much of it is seen, and what is blurred behind it: each from when
+    /// it is first asked for.
+    alpha: Option<WpAlphaModifierSurfaceV1>,
+    effect: Option<ExtBackgroundEffectSurfaceV1>,
+    /// It was moved or made clearer, and the compositor not told that this is
+    /// all.
+    shifted: bool,
     /// In its own pixels, as the compositor last said; none before it did.
     pub size: Option<(u32, u32)>,
     /// What it asked for, where the compositor leaves it to it.
@@ -132,6 +143,12 @@ impl Drop for Surface {
         }
         if let Some(viewport) = self.viewport.take() {
             viewport.destroy();
+        }
+        if let Some(alpha) = self.alpha.take() {
+            alpha.destroy();
+        }
+        if let Some(effect) = self.effect.take() {
+            effect.destroy();
         }
     }
 }
@@ -204,6 +221,9 @@ impl Wayland {
             buffers: Buffers::new(clear),
             viewport,
             fractional,
+            alpha: None,
+            effect: None,
+            shifted: false,
             size: None,
             wanted,
             new: true,
@@ -248,6 +268,21 @@ impl Wayland {
         Some((side(width), side(height)))
     }
 
+    /// When a surface that wants to be seen to at `wake` is: not while its
+    /// last frame is still on its way to the screen. The compositor says when
+    /// it is there ([`What::Frame`](crate::What)), and so how many frames a
+    /// second there are.
+    #[must_use]
+    pub fn paced(&self, id: SurfaceId, wake: Option<Instant>) -> Option<Instant> {
+        wake.filter(|_| self.surfaces.get(&id).is_none_or(|surface| !surface.waits))
+    }
+
+    /// Whether a frame of it was ever shown.
+    #[must_use]
+    pub fn is_shown(&self, id: SurfaceId) -> bool {
+        self.surfaces.get(&id).is_some_and(|surface| !surface.new)
+    }
+
     /// Whether it can be drawn now: it has a size, and its last frame was
     /// shown.
     #[must_use]
@@ -282,10 +317,7 @@ impl Wayland {
         } else {
             wl.set_buffer_scale((surface.scale.round() as i32).max(1));
         }
-        let data = smithay_client_toolkit::compositor::FrameCallbackData(wl.clone());
-        wl.frame(&self.queue, data);
-        surface.waits = true;
-        wl.commit();
+        surface.show_so(&self.queue);
         if std::mem::take(&mut surface.new)
             && let Role::Window(window) = &surface.role
         {
@@ -294,21 +326,73 @@ impl Wayland {
         }
     }
 
+    /// A panel moved to `margin` from its edges, and `seen` of it (1 for all),
+    /// with its next frame: the one shown next, or [`Wayland::settle`]'s. The
+    /// compositor does it, and nothing is drawn anew.
+    pub fn shift(&mut self, id: SurfaceId, margin: [i32; 4], seen: f32) {
+        let Some(surface) = self.surfaces.get_mut(&id) else {
+            return;
+        };
+        if let Role::Layer(layer) = &surface.role {
+            let [top, right, bottom, left] = margin;
+            layer.set_margin(top, right, bottom, left);
+        }
+        if surface.alpha.is_none()
+            && let Some(alphas) = &self.alphas
+        {
+            surface.alpha = Some(alphas.get_surface(surface.role.wl(), &self.queue, Ours));
+        }
+        if let Some(alpha) = &surface.alpha {
+            alpha.set_multiplier((f64::from(seen.clamp(0.0, 1.0)) * f64::from(u32::MAX)) as u32);
+        }
+        surface.shifted = true;
+    }
+
+    /// A panel that was only shifted shown so; one not drawn yet is as it is
+    /// drawn, for no frame of it is seen before.
+    pub fn settle(&mut self, id: SurfaceId) {
+        let surface = self.surfaces.get_mut(&id);
+        if let Some(surface) = surface.filter(|surface| surface.shifted && !surface.new) {
+            surface.show_so(&self.queue);
+        }
+    }
+
+    /// What is behind `places` of the surface blurred from its next frame on,
+    /// where the compositor does that.
+    pub fn blur(&mut self, id: SurfaceId, places: &[(i32, i32, i32, i32)]) {
+        let (Some(surface), Some(blurs)) = (self.surfaces.get_mut(&id), &self.blurs) else {
+            return;
+        };
+        let wl = surface.role.wl();
+        let effect = surface
+            .effect
+            .get_or_insert_with(|| blurs.get_background_effect(wl, &self.queue, Ours));
+        if let Some(region) = region_of(&self.compositor, places) {
+            effect.set_blur_region(Some(region.wl_region()));
+            surface.shifted = true;
+        }
+    }
+
+    /// Nobody writes on the panel any more, and nothing on it is clicked: it
+    /// is on its way out.
+    pub fn let_go(&mut self, id: SurfaceId) {
+        if let Some(surface) = self.surfaces.get(&id)
+            && let Role::Layer(layer) = &surface.role
+        {
+            layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+        }
+        self.set_taking(id, &[]);
+    }
+
     /// Only `places` of the surface take clicks, in its own pixels: what is
     /// behind the rest has them.
     pub fn set_taking(&self, id: SurfaceId, places: &[(i32, i32, i32, i32)]) {
         let Some(surface) = self.surfaces.get(&id) else {
             return;
         };
-        match Region::new(&self.compositor) {
-            Ok(region) => {
-                for (x, y, width, height) in places {
-                    region.add(*x, *y, *width, *height);
-                }
-                surface.role.wl().set_input_region(Some(region.wl_region()));
-                surface.role.wl().commit();
-            }
-            Err(error) => log::warn!("clicks go where they went: {error}"),
+        if let Some(region) = region_of(&self.compositor, places) {
+            surface.role.wl().set_input_region(Some(region.wl_region()));
+            surface.role.wl().commit();
         }
     }
 
@@ -336,6 +420,27 @@ impl Wayland {
         let found = self.surfaces.iter().find(|(_, surface)| surface.role.wl().id() == wl.id());
         found.map(|(id, _)| *id)
     }
+}
+
+impl Surface {
+    /// All that was asked of it done at once, and the compositor asked to say
+    /// when it is seen.
+    fn show_so(&mut self, queue: &QueueHandle<Wayland>) {
+        let wl = self.role.wl();
+        wl.frame(queue, smithay_client_toolkit::compositor::FrameCallbackData(wl.clone()));
+        wl.commit();
+        (self.waits, self.shifted) = (true, false);
+    }
+}
+
+fn region_of(compositor: &CompositorState, places: &[(i32, i32, i32, i32)]) -> Option<Region> {
+    let region = Region::new(compositor)
+        .map_err(|error| log::warn!("a part of a surface is not told: {error}"))
+        .ok()?;
+    for (x, y, width, height) in places {
+        region.add(*x, *y, *width, *height);
+    }
+    Some(region)
 }
 
 fn set_place(layer: &LayerSurface, place: &LayerPlace) {

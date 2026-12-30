@@ -237,6 +237,12 @@ fn path(name: &str, key: &str) -> PathBuf {
     path_in(&folders::compositor(), name, key)
 }
 
+/// Whether the person has that setting of their own, not only the desktop's.
+#[must_use]
+pub fn is_own(name: &str, key: &str) -> bool {
+    path(name, key).is_file()
+}
+
 /// What `key` of the settings `name` says: the person's own, else the
 /// desktop's.
 #[must_use]

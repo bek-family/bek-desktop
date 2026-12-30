@@ -261,7 +261,8 @@ impl Window {
         if let Some(Running { app, view }) = &self.running {
             wakes.push(self.media.next_wake());
             if !self.is_unseen() {
-                wakes.extend([app.next_frame(), app.pictures_move_at(), view.next_wake()]);
+                wakes.extend([app.next_frame(), app.pictures_move_at()]);
+                wakes.push(self.wayland.paced(self.id, view.next_wake()));
                 wakes.push(app.draws_pictures().then(|| now + Duration::from_millis(2)));
                 // A frame waited for that does not come is of a window unseen.
                 wakes.push(self.shown_at.map(|at| at + UNSEEN + Duration::from_millis(1)));
@@ -270,7 +271,7 @@ impl Window {
             }
         }
         if let Some(cover) = &self.cover {
-            wakes.push(cover.next_wake());
+            wakes.push(self.wayland.paced(self.id, cover.next_wake()));
         }
         wakes.into_iter().flatten().min()
     }

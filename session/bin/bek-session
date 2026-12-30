@@ -34,12 +34,22 @@ systemctl --user reset-failed 'bek-*' 2>/dev/null
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/bek-lock-wayland-*
 
 # The login's own shell settings, as every session has them: PATH, the
-# person's locale.
-if [ -r /etc/profile ]; then
-	set +u
-	. /etc/profile
-	set -u
+# person's locale. Their own shell reads them, and the person's files too
+# (~/.profile), then begins this again. Without a shell only the system's are
+# read, here.
+if [ -z "${BEK_LOGIN:-}" ]; then
+	export BEK_LOGIN=1
+	case "${SHELL:-}" in
+	"" | */nologin | */false) ;;
+	*) if [ -x "$SHELL" ]; then exec "$SHELL" -l -c "exec '$0'"; fi ;;
+	esac
+	if [ -r /etc/profile ]; then
+		set +u
+		. /etc/profile
+		set -u
+	fi
 fi
+unset BEK_LOGIN
 
 # Named as GNOME too, for programs that know what to do there only: Chrome
 # and VS Code keep their passwords in the keyring by it.

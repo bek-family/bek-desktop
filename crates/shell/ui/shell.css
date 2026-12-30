@@ -5,12 +5,23 @@ x-panel {
   box-sizing: border-box; width: 100vw; height: 100vh; padding: 0 8px;
   border-top: 1px solid var(--bek-edge); background: var(--bek-card); color: var(--bek-on-card);
 }
+/* Along the top, beside a dock. What is behind these two is blurred. */
+:root { --glass: #ffffffc7; --glass-edge: #ffffff66; }
+@media (prefers-color-scheme: dark) { :root { --glass: #152234b8; --glass-edge: #ffffff1f; } }
+x-panel.top { padding: 0 6px; border-top: 0; background: var(--glass); }
+.top x-part { height: 28px; min-width: 32px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+.top x-part x-icon { font-size: 18px; }
+.top x-part.clock { gap: 10px; }
+.top x-part.clock span { font-weight: 600; }
 x-side { display: flex; flex: 1; flex-direction: row; align-items: center; gap: 4px; min-width: 0; }
 x-side.end { justify-content: flex-end; }
 x-part {
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
   height: 40px; min-width: 40px; padding: 0 10px; box-sizing: border-box; border-radius: 13px;
   font-size: 14px; font-weight: 600; cursor: pointer;
+}
+x-part, x-program, x-round, x-lineup, x-tilebox, x-clip, x-toggle, x-space {
+  transition: background 120ms ease-out, border-color 120ms ease-out;
 }
 x-part:hover, x-program:hover, x-round:hover { background: var(--bek-hairline); }
 x-part x-icon { font-size: 20px; }
@@ -26,13 +37,14 @@ x-spaces { display: flex; flex-direction: row; align-items: center; gap: 2px; pa
 x-space {
   display: block; width: 10px; height: 10px; margin: 6px 4px; border-radius: 5px;
   background: var(--bek-hairline); cursor: pointer;
+  transition: width 200ms ease-out, background 200ms ease-out;
 }
 x-space:hover { background: var(--bek-on-card-muted); }
 x-space.on { width: 26px; background: var(--bek-accent); }
 x-programs { display: flex; flex-direction: row; align-items: center; gap: 4px; }
 x-program {
   position: relative; display: flex; align-items: center; justify-content: center;
-  width: 46px; height: 46px; border-radius: 14px; cursor: pointer;
+  box-sizing: border-box; border-radius: 14px; cursor: pointer;
 }
 x-program.active { background: var(--bek-tint); }
 x-program img, x-tilebox img, x-lineup img { display: block; }
@@ -50,6 +62,33 @@ x-program.begins > img, x-program.begins > x-tile { animation: begins 1200ms eas
 @keyframes begins { 0% { opacity: 1; } 50% { opacity: 0.35; } 100% { opacity: 1; } }
 x-tile.none { background: var(--bek-recess); color: var(--bek-on-card-muted); border-radius: 28%; }
 
+/* The dock. */
+x-below {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  width: 100vw; height: 100vh; color: var(--bek-on-card);
+}
+x-place { display: block; padding-bottom: 8px; }
+x-dock {
+  display: flex; flex-direction: row; align-items: center; gap: 0; padding: 5px;
+  border: 1px solid var(--glass-edge); border-radius: 20px; background: var(--glass);
+}
+x-rule { display: block; width: 1px; height: 32px; margin: 0 6px; background: var(--bek-on-card-muted); opacity: 0.35; }
+x-dock > x-program > img, x-dock > x-program > x-tile { transition: transform 140ms ease-out; }
+x-dock > x-program:hover > img, x-dock > x-program:hover > x-tile { transform: translateY(-2px) scale(1.1); }
+x-dock > x-program.active { background: var(--bek-hairline); }
+x-dock x-marks { gap: 4px; }
+x-dock x-marks > i { width: 5px; height: 5px; border-radius: 3px; background: var(--bek-on-card); }
+x-dock x-marks > i.begins { width: 18px; }
+x-program.launch > x-icon { font-family: icons; font-size: 28px; }
+x-name { display: none; }
+x-dock x-name {
+  position: absolute; bottom: 100%; left: 50%; display: block; margin-bottom: 12px; padding: 5px 11px;
+  border-radius: 10px; background: var(--bek-card); color: var(--bek-on-card);
+  box-shadow: 0 1px 4px #00000033; font-size: 13px; font-weight: 600; white-space: nowrap;
+  opacity: 0; transform: translateX(-50%); transition: opacity 120ms ease-out;
+}
+x-dock x-program:hover > x-name { opacity: 1; }
+
 /* What opens over the windows: a card at the surface's foot, or in its
    middle. */
 x-popup {
@@ -57,6 +96,7 @@ x-popup {
   box-sizing: border-box; width: 100vw; height: 100vh; padding: 8px; color: var(--bek-on-card);
 }
 x-popup.middle, x-popup.switcher { justify-content: center; }
+x-popup.top { justify-content: flex-start; }
 x-popcard {
   display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%;
   max-height: 100%; padding: 16px; border: 1px solid var(--bek-edge); border-radius: 26px;
@@ -134,6 +174,25 @@ x-lineup x-text small { font-size: 12px; }
 .menu x-popcard { gap: 2px; padding: 8px; border-radius: 20px; overflow-y: auto; }
 .menu x-divider { margin: 4px 10px; }
 
+/* What was copied. */
+x-past { display: flex; flex-direction: column; gap: 6px; }
+x-clip {
+  display: flex; flex-direction: row; align-items: center; gap: 2px; box-sizing: border-box;
+  min-height: 48px; padding: 8px 6px 8px 12px; border: 2px solid transparent; border-radius: 16px;
+  background: var(--bek-card); cursor: pointer;
+}
+x-clip:hover { background: var(--bek-recess); }
+x-clip.chosen { border-color: var(--bek-accent); background: var(--bek-tint); }
+x-clip p {
+  max-height: 60px; margin: 0; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 20px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+x-clip x-hbox > x-icon { font-family: icons; font-size: 20px; color: var(--bek-on-card-muted); }
+x-clip img { border-radius: 8px; }
+x-clip x-round { width: 32px; height: 32px; }
+x-clip x-round x-icon { font-size: 19px; color: var(--bek-on-card-muted); }
+x-clip x-round.on x-icon { color: var(--bek-accent); }
+
 /* The quick settings. */
 .battery { padding-left: 6px; font-size: 13px; font-weight: 600; color: var(--bek-on-card-muted); }
 .battery x-icon { font-size: 20px; }
@@ -181,6 +240,9 @@ x-notice {
   border: 1px solid var(--bek-edge); border-radius: 20px; background: var(--bek-card);
   color: var(--bek-on-card); box-shadow: 0 3px 8px #0000001a; cursor: pointer;
 }
+/* One come over the windows comes from its side. */
+x-pile > x-notice { animation: comes 220ms ease-out; }
+@keyframes comes { 0% { opacity: 0; transform: translateX(48px); } 100% { opacity: 1; transform: translateX(0); } }
 x-notice x-hbox { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
 x-notice.urgent { border-color: var(--bek-critical); }
 x-scroll > x-notice { margin-bottom: 8px; box-shadow: none; }

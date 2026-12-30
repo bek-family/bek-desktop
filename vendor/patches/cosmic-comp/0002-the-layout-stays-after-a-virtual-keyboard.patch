@@ -1,0 +1,66 @@
+From: bek-family
+Subject: The keyboard's layout stays after a virtual keyboard typed
+
+A virtual keyboard has a keymap of its own. As the person's own came back
+after it, the first of their layouts was the one that typed, whichever they
+had chosen: what is pasted out of the clipboard's past would turn Russian
+into English.
+
+--- a/src/wayland/handlers/virtual_keyboard.rs
++++ b/src/wayland/handlers/virtual_keyboard.rs
+@@ -3,7 +3,10 @@
+ use crate::{config::xkb_config_to_wl, input::InputBackendId, state::State};
+ use smithay::{
+     backend::input::{InputBackend, InputEvent},
+-    input::{Seat, keyboard::KeymapFileId},
++    input::{
++        Seat,
++        keyboard::{KeymapFileId, Layout},
++    },
+     wayland::{
+         input_method::InputMethodSeat,
+         virtual_keyboard::{
+@@ -12,12 +15,17 @@ use smithay::{
+         },
+     },
+ };
+-use std::{any::Any, cell::RefCell};
++use std::{
++    any::Any,
++    cell::{Cell, RefCell},
++};
+ use tracing::error;
+ 
+ #[derive(Default)]
+ struct SeatVirtualKeyboardData {
+     active_virtual_keyboard_keymap: RefCell<Option<KeymapFileId>>,
++    /// The layout that was active on the system keymap, before a virtual keyboard's replaced it
++    system_layout: Cell<Option<Layout>>,
+ }
+ 
+ // Clear stored virtual keyboard keymap, before updating keyboard's keymap
+@@ -65,7 +73,13 @@ pub fn update_virtual_keyboard_keymap<B: InputBackend>(
+         // Same virtual keyboard keymap is already active
+         (Some(keymap), Some(active_keymap)) if keymap.id() == *active_keymap => {}
+         // Activate new virtual keyboard keymap
+-        (Some(keymap), _) => {
++        (Some(keymap), active) => {
++            if active.is_none() {
++                let layout = keyboard.with_xkb_state(state, |context| {
++                    context.xkb().lock().unwrap().active_layout()
++                });
++                data.system_layout.set(Some(layout));
++            }
+             let id = keymap.id();
+             if let Err(err) = keyboard.set_keymap_from_keymap_file(state, keymap) {
+                 error!(?err, "Failed to apply virtual keyboard keymap");
+@@ -78,6 +92,9 @@ pub fn update_virtual_keyboard_keymap<B: InputBackend>(
+             if let Err(err) = keyboard.set_xkb_config(state, xkb_config_to_wl(&conf)) {
+                 error!(?err, "Failed to load provided xkb config");
+             }
++            if let Some(layout) = data.system_layout.take() {
++                keyboard.with_xkb_state(state, |mut context| context.set_layout(layout));
++            }
+             *active_virtual_keyboard_keymap = None;
+         }
+     }

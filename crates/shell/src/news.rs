@@ -49,6 +49,8 @@ pub enum News {
     /// Whether the password was right.
     Right(bool),
     Drawn(Named, Option<Drawn>),
+    /// A copied picture, by its number, and its size on the page.
+    ClipDrawn(u64, Drawn, (u32, u32)),
     /// The picture behind the windows of a monitor so large.
     Ground((u32, u32), Option<Drawn>),
     /// The computer is awake again: its clock went on meanwhile.

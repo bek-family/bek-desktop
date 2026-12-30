@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::Instant;
 
-use bek_protocol::Preferences;
+use bek_protocol::{Panel, Preferences};
 use bek_services::bluetooth::Bluetooth;
 use bek_services::network::Networks;
 use bek_services::notifying::Notice;
@@ -13,8 +13,10 @@ use bek_services::programs::{Program, of_window};
 use bek_services::sound::Sound;
 use bek_services::tray::Item;
 use bek_surface::words::{t, t_with};
-use bek_surface::{Toplevel, Workspace};
+use bek_surface::{Toplevel, Workspace, WorkspaceId};
 use jiff::civil::{Date, DateTime};
+
+use crate::clips::KeptClip;
 
 /// A notification kept until the person sees to it.
 #[derive(Clone, Debug, PartialEq)]
@@ -78,6 +80,8 @@ pub struct State {
     pub tray: Vec<InTray>,
     /// The newest first.
     pub notices: Vec<Kept>,
+    /// What was copied, the last first.
+    pub clips: Vec<KeptClip>,
     /// Quiet until then, as an app asked; 0 for no.
     pub hushed_until: i64,
 }
@@ -144,6 +148,34 @@ impl State {
         self.beginning.len() != count
     }
 
+    /// Whether the programs have a dock of their own, and the panel is along
+    /// the top.
+    #[must_use]
+    pub fn has_dock(&self) -> bool {
+        self.preferences.dock().panel == Panel::Dock
+    }
+
+    /// The class of a page that opens in a corner of the screen: which.
+    #[must_use]
+    pub fn corner(&self) -> &'static str {
+        if self.has_dock() { "corner top" } else { "corner" }
+    }
+
+    /// Whether the window is on a workspace that shows, minimized or not.
+    fn is_here(&self, window: &Toplevel) -> bool {
+        let on =
+            |id: &WorkspaceId| self.workspaces.iter().any(|space| space.active && space.id == *id);
+        window.workspaces.is_empty() || window.everywhere || window.workspaces.iter().any(on)
+    }
+
+    /// The windows at hand, the one used last first: all, or those of the
+    /// workspace that shows, as the person has it.
+    #[must_use]
+    pub fn at_choice(&self) -> Vec<&Toplevel> {
+        let here = self.preferences.dock().here;
+        self.windows.iter().filter(|window| !here || self.is_here(window)).collect()
+    }
+
     /// The programs on the panel: those kept there in the person's order,
     /// then those open, in the order they were opened, and those on their
     /// way.
@@ -152,7 +184,7 @@ impl State {
         let kept = self.preferences.pinned.iter();
         let kept = kept.filter(|id| self.programs.iter().any(|program| program.id == **id));
         let mut all: Vec<OnPanel> = kept.map(|id| self.program_of(id)).collect();
-        let mut windows: Vec<&Toplevel> = self.windows.iter().collect();
+        let mut windows = self.at_choice();
         windows.sort_by(|one, other| one.id.cmp(&other.id));
         for window in windows {
             let of = self.program_of(&window.app);
@@ -170,6 +202,19 @@ impl State {
             all[at].begins = true;
         }
         all
+    }
+
+    /// The window the person is at: the one in front, or was last.
+    #[must_use]
+    pub fn at_hand(&self) -> Option<&Toplevel> {
+        self.windows.iter().find(|window| !window.minimized)
+    }
+
+    /// The windows seen now: not put away, and on a workspace that shows.
+    #[must_use]
+    pub fn seen(&self) -> Vec<&Toplevel> {
+        let seen = |window: &&Toplevel| !window.minimized && self.is_here(window);
+        self.windows.iter().filter(seen).collect()
     }
 
     #[must_use]
@@ -267,6 +312,14 @@ mod tests {
         assert!(!state.begins("firefox_firefox"), "it has a window");
         state.begin("notes", later);
         assert!(!state.let_begun_go(now) && state.let_begun_go(later), "waited for long enough");
+    }
+
+    #[test]
+    fn a_window_put_away_is_neither_seen_nor_at_hand() {
+        let away = Toplevel { minimized: true, ..window("1", "code", false) };
+        let state = State { windows: vec![away, window("2", "notes", false)], ..State::default() };
+        assert_eq!(state.at_hand().map(|it| &*it.id), Some("2"));
+        assert_eq!(state.seen().len(), 1);
     }
 
     #[test]

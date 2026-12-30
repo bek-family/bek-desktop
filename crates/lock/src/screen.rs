@@ -280,7 +280,9 @@ impl Screen {
         let now = jiff::Zoned::now();
         let minute = u64::try_from(60 - now.second()).unwrap_or(1);
         let ticks = if self.waits.is_some() { 1 } else { minute };
-        let pages = self.pages.values().filter_map(Widgets::next_wake);
+        let paced =
+            |(id, page): (&SurfaceId, &Widgets<_>)| self.wayland.paced(*id, page.next_wake());
+        let pages = self.pages.iter().filter_map(paced);
         pages.chain([Instant::now() + Duration::from_secs(ticks)]).min()
     }
 

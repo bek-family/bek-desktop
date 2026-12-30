@@ -34,7 +34,7 @@ Mavzu fayllari formati **v2** (`com.system76.CosmicTheme.{Light,Dark}/v2`), qolg
 
 ### Oyna ramkalari
 
-**Javob:** mos keladi, ramkaning o'zi uchun patch kerak emas. Sarlavha foni, burchak radiusi va faol oyna chizig'i Bek tokenlaridan yasalgan mavzudan (`vendor/theme` generatori) olinadi, yorug' mavzu va aksent darhol almashadi. Fayl tanlash va ekran ulashish oynalari ham shu mavzuda.
+**Javob:** mos keladi, ramkaning o'zi uchun patch kerak emas. Sarlavha foni va burchak radiusi Bek tokenlaridan yasalgan mavzudan (`vendor/theme` generatori) olinadi, yorug' mavzu va aksent darhol almashadi. Fayl tanlash va ekran ulashish oynalari ham shu mavzuda.
 
 Ikki narsa sozlandi:
 
@@ -83,6 +83,7 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 - **Dock yashirinishi:** oyna dock joyiga tegsa, dock ketadi. Buni qobiq kompozitor aytadigan oyna joyidan hisoblaydi. Sichqoncha pastki chetda 80 ms tursa, dock chiqadi. Chetni sezadigan 1 px'lik yuza dockdan keyin ochiladi, ya'ni uning ustida turadi: aks holda qimirlamay turgan sichqonchaning dockka o'tgani aytilmaydi va dock qaytib ketadi.
 - **Yorliqlar:** jadval `services/src/shortcuts.rs` da, Ubuntu 26.04 yorliqlari bo'yicha. `Super+V` Ubuntu'da bildirishnomalar edi, bizda Windows'dagidek nusxalanganlar tarixi, bildirishnomalar `Super+N` va `Super+M` da. Foydalanuvchining o'z buyruqlari Sozlamalar → Yorliqlarda qo'shiladi.
 - **Quvvat tugmasi:** qobiq uni logind'dan oladi (`handle-power-key`), bosilsa quvvat menyusi chiqadi. Aks holda tizim kompyuterni so'ramasdan o'chiradi. Ekran qulflangan bo'lsa, tugma hech narsa qilmaydi, uzoq bosish esa har doimgidek o'chiradi.
+- **Faol oyna hoshiyasi** o'chirilgan (`active_hint = 0`): foydalanuvchiga yoqmadi, Ubuntu'da ham yo'q. Faol oynani soyasi va sarlavhasi ajratadi.
 - **Oyna tugmalari:** GTK dasturlari ularni `button-layout` dan oladi. Ubuntu uchala tugmani faqat `ubuntu` nomli sessiyaga beradi, GNOME'ning o'zida faqat yopish bor. Shu sabab qiymat sessiyaning o'z dconf qavatiga yoziladi.
 - **Muhit:** sessiya login qobig'i orqali qayta boshlanadi, aks holda `~/.profile` o'qilmaydi va `~/.cargo/bin` kabi yo'llar `PATH` da bo'lmaydi.
 
@@ -108,6 +109,7 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 - Ikkinchi `bek-shell` ishga tushsa, darhol tugaydi, ikkita panel chiqmaydi.
 - Parol alohida, darhol tugaydigan jarayonda tekshiriladi. Qulf jarayoni o'ldirilsa, ekran qulflangan qoladi va qulf qayta ochiladi.
 - Bek'dan chiqish `systemctl --user stop bek-session.target` orqali.
+- Kompozitor tayyor bo'lishi bilan `xdg-desktop-portal` va uning GTK qismi qayta boshlanadi. Chiqishda qolgan bir dastur portalni ekransiz so'rab qo'ysa, GTK qismi ochilmaydi, D-Bus esa uni ikki daqiqa kutadi va yangi sessiyadagi har bir dastur shu kutishga tushadi. Faqat portalni qayta boshlash yetmaydi.
 - Bluetooth agenti alohida oqimda ro'yxatdan o'tadi: Bluetooth'i yo'q kompyuterda D-Bus xizmatni 25 soniya kutadi, panel esa shuni kutib turmasligi kerak.
 - Bosilgan dastur oynasi chiqquncha (ko'pi bilan 20 soniya) panelda "ochilyapti" bo'lib turadi va qayta bosilsa, ikkinchi marta ochilmaydi.
 - Wi-Fi tarmog'iga ulanish oxirigacha kuzatiladi: parol noto'g'ri bo'lsa, u saqlanmaydi va qayta so'raladi.

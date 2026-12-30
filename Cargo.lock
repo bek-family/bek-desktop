@@ -460,7 +460,7 @@ dependencies = [
 
 [[package]]
 name = "bek-lock"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bek-protocol",
  "bek-render",
@@ -524,7 +524,7 @@ dependencies = [
 
 [[package]]
 name = "bek-protocol"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "log",
  "serde",
@@ -561,7 +561,7 @@ dependencies = [
 
 [[package]]
 name = "bek-run"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bek-apphost",
  "bek-package",
@@ -596,7 +596,7 @@ dependencies = [
 
 [[package]]
 name = "bek-services"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-channel",
  "bek-package",
@@ -615,7 +615,7 @@ dependencies = [
 
 [[package]]
 name = "bek-settings"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bek-protocol",
  "bek-render",
@@ -630,7 +630,7 @@ dependencies = [
 
 [[package]]
 name = "bek-shell"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bek-package",
  "bek-page",
@@ -650,7 +650,7 @@ dependencies = [
 
 [[package]]
 name = "bek-surface"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -5958,7 +5958,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bek-package",
  "bek-protocol",

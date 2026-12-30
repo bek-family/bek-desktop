@@ -8,6 +8,10 @@ Before=bek-session.target
 [Service]
 Type=notify
 ExecStart=/usr/lib/bek-desktop/bek-comp
+# A program left of the session before may have asked for the portal as there
+# was no screen: its GTK part then did not begin, and the bus has everyone who
+# asks wait for that for two minutes. Both begin here, on this screen.
+ExecStartPost=-/usr/bin/systemctl --user --no-block restart xdg-desktop-portal-gtk.service xdg-desktop-portal.service
 Restart=no
 TimeoutStopSec=10
 # Nothing of this session is left for the next one to begin with.

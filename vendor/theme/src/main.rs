@@ -20,7 +20,8 @@ fn built(base: ThemeBuilder, (ground, card, accent): (u32, u32, u32)) -> Theme {
         .corner_radii(radii)
         .build();
     theme.window_hint = Some(colour(accent));
-    theme.active_hint = 2;
+    // No line around the window in front: its shadow and its title say it.
+    theme.active_hint = 0;
     theme.gaps = (0, 8);
     // Where the frame's buttons have their pictures: COSMIC's own theme is
     // not in Ubuntu's archive.

@@ -16,6 +16,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | `.deb` toza Ubuntu 26.04'ga o'rnatiladi | Sinaldi (chroot, VM). Tizim fayllaridan faqat ikkita umumiy kesh (`mimeinfo.cache`, `icon-theme.cache`) yangilanadi |
 | O'chirilgach bizning fayl qolmaydi, uy papkasi joyida | Sinaldi (chroot): `purge` dan keyin tizim baytma-bayt avvalgidek |
 | Bek sessiyasiga kirish, chiqish, qayta kirish | Sinaldi (VM, GDM orqali). Jarayon ham, bizning o'zgaruvchi ham qolmaydi, GDM to'satdan to'xtatilganda ham |
+| Chiqib darhol qayta kirish | Sinaldi (VM): chiqishda qolgan dastur portalni so'rab qo'ygan holatda ham portal 10 ms ichida javob beradi (3 marta). 0.2.0 da haqiqiy kompyuterda dasturlar 25–50 soniya kechikib ochilgan edi |
 | Chiqib GNOME'ga kirish | Sinaldi (VM): GNOME ochildi, sozlamalari o'zgarmagan, muhitida Bek'ning o'zgaruvchisi yo'q. Paket `purge` qilingandan keyin ham ochildi |
 | Bek ilovalar | Qisman sinaldi, pastdagi jadvalda |
 | 8-bo'limdagi native ilovalar | Qisman sinaldi, pastdagi jadvalda |
@@ -48,7 +49,7 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | Polkit | noto'g'ri parol rad etildi | to'g'ri parol bilan `pkexec` |
 | `bek-settings` | 13 sahifa, mavzu va aksent darhol almashadi, 15 soniyada qaytish, do'kondan o'rnatish va ochish | asosiy monitor, do'kondan yangilash |
 | `bek-lock` | noto'g'ri va to'g'ri parol (VM klaviaturasi bilan ham), 1 daqiqa bo'sh turganda qulf, 20 soniyadan keyin ekran o'chishi, logind buyrug'i, uyqu signali | uyqudan uyg'onganda ekran (VM'da uyqudan oldin qulflandi, lekin virtual karta ekranni GNOME'da ham qaytarmadi), qopqoq, video paytida qulflanmaslik |
-| Ramka va mavzu | sarlavha, tugmalar, aksent chizig'i Bek ko'rinishida (cosmic, VM) | |
+| Ramka va mavzu | sarlavha va tugmalar Bek ko'rinishida, faol oyna hoshiyasiz (cosmic, VM) | |
 | Portal | `color-scheme` va aksent, skrinshot ruxsati, fayl tanlash oynasi, ekran ulashish oynasi va uning ko'rinishi (cosmic) | (tanlangan ekran Firefox'ga yetib bordi: VM, 1080p, sekundiga 30 kadr) |
 | Bek Fayllar | tashqaridan berilgan rasm, matn, qo'shiq va boshqa papkadagi fayl ochildi | |
 | Ilovalar | 11 tasi ham ochildi. Eslatmalar, Kamera, Musiqa, Rasmlar, Soat va Fayllarning asosiy ishi ko'rildi | Kalkulyator, Taqvim, Kontaktlar, Vazifalar va Chittak'ning asosiy ishi |

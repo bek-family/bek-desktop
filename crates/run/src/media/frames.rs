@@ -81,21 +81,31 @@ pub fn caps_of(width: u32, height: u32) -> Option<gst::Caps> {
     info.build().ok()?.to_caps().ok()
 }
 
-/// The middle of `frame` in the shape `across` by `down`, `zoom` tenths near,
-/// no side over `most`.
-pub fn cut(frame: &Frame, (across, down): (u32, u32), zoom: u32, most: u32) -> Option<Frame> {
-    let image = image::RgbaImage::from_raw(frame.width, frame.height, frame.rgba.clone())?;
+/// How large the middle of a picture of `size` is in the shape `across` by
+/// `down`, `zoom` tenths near.
+pub fn middle(size: (u32, u32), (across, down): (u32, u32), zoom: u32) -> (u32, u32) {
     let (across, down) = (u64::from(across.max(1)), u64::from(down.max(1)));
-    let (width, height) = (u64::from(frame.width), u64::from(frame.height));
+    let (width, height) = (u64::from(size.0), u64::from(size.1));
     let (wide, high) = if width * down > height * across {
         (height * across / down, height)
     } else {
         (width, width * down / across)
     };
     let near = |side: u64| u32::try_from((side * 10 / u64::from(zoom.max(10))).max(1)).unwrap_or(1);
-    let (wide, high) = (near(wide), near(high));
+    (near(wide), near(high))
+}
+
+/// The middle of `frame` in the shape `across` by `down`, `zoom` tenths near,
+/// no side over `most`.
+pub fn cut(frame: &Frame, shape: (u32, u32), zoom: u32, most: u32) -> Option<Frame> {
+    let (wide, high) = middle((frame.width, frame.height), shape, zoom);
     let (left, top) = ((frame.width - wide) / 2, (frame.height - high) / 2);
-    let part = image::imageops::crop_imm(&image, left, top, wide, high).to_image();
+    let row = |y: u32| {
+        let from = (y as usize * frame.width as usize + left as usize) * 4;
+        frame.rgba.get(from..from + wide as usize * 4)
+    };
+    let rows: Option<Vec<&[u8]>> = (top..top + high).map(row).collect();
+    let part = image::RgbaImage::from_raw(wide, high, rows?.concat())?;
     let part = if wide.max(high) > most {
         let fitted = |side: u32| (side * most / wide.max(high)).max(1);
         image::imageops::thumbnail(&part, fitted(wide), fitted(high))

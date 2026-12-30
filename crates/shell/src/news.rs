@@ -53,6 +53,8 @@ pub enum News {
     Ground((u32, u32), Option<Drawn>),
     /// The computer is awake again: its clock went on meanwhile.
     Awake,
+    /// The network's password was not right.
+    Refused(String),
     /// What could not be done, in the person's words' key.
     Failed(&'static str),
     /// A picture of the screen is kept in a file.

@@ -45,7 +45,8 @@ impl Quick {
         let networks = &self.desk.state.networks;
         let mut parts = vec![titled(t("wifi"))];
         if let Some(joining) = &self.joining {
-            parts.push(joined_by(joining));
+            let refused = self.desk.state.refused.as_ref() == Some(&joining.station);
+            parts.push(joined_by(joining, refused));
         } else if networks.wifi_on {
             parts.push(Node::new("x-scroll").children(networks.stations.iter().map(station)));
         } else {
@@ -59,10 +60,11 @@ impl Quick {
         let Some(station) = stations.iter().find(|station| station.name == name) else {
             return;
         };
-        if station.joined {
+        if station.joined || station.joins {
             return;
         }
-        if station.known || station.guard == Guard::Open {
+        let known = station.known && self.desk.state.refused.as_ref() != Some(&name);
+        if known || station.guard == Guard::Open {
             return self.desk.order(Order::Join(name, Key::None));
         }
         let guard = station.guard;
@@ -79,6 +81,7 @@ impl Quick {
 
 fn station(station: &Station) -> Node<Msg> {
     let about = match (station.joined, station.known, station.guard) {
+        _ if station.joins => t("joins"),
         (true, _, _) => t("joined"),
         (_, true, _) => t("known"),
         (_, _, Guard::Open) => t("open-network"),
@@ -99,8 +102,9 @@ fn station(station: &Station) -> Node<Msg> {
         .on_tap(Msg::Choose(station.name.clone()))
 }
 
-/// What a network asks for before it is joined.
-fn joined_by(joining: &Joining) -> Node<Msg> {
+/// What a network asks for before it is joined; `refused`, when what it was
+/// given last was not right.
+fn joined_by(joining: &Joining, refused: bool) -> Node<Msg> {
     let name = (joining.guard == Guard::Names)
         .then(|| field(t("user-name"), (&joining.name, ""), FieldKind::Text, Msg::Name).focus());
     let word = field(t("password"), (&joining.word, ""), FieldKind::Password, Msg::Word);
@@ -109,6 +113,7 @@ fn joined_by(joining: &Joining) -> Node<Msg> {
     let join = if joining.key().is_none() { join.attr("disabled", "") } else { join };
     Node::new("x-joining")
         .child(Node::new("b").text(joining.station.clone()))
+        .child_if(refused.then(|| Node::new("p").class("wrong").text(t("wrong-word"))))
         .child_if(name)
         .child(word)
         .child(join)
@@ -136,6 +141,16 @@ mod tests {
     #[test]
     fn a_network_joined_before_is_joined_without_its_word() {
         assert_eq!(quick(Guard::Word, true).desk.orders, [Order::Join("Uy".into(), Key::None)]);
+    }
+
+    #[test]
+    fn one_whose_password_was_not_right_asks_for_it_again() {
+        let mut quick = quick(Guard::Word, true);
+        quick.desk.orders.clear();
+        let state = State { refused: Some("Uy".into()), ..(*quick.desk.state).clone() };
+        quick.desk.state = Rc::new(state);
+        quick.update(Msg::Choose("Uy".into()));
+        assert!(quick.joining.is_some() && quick.desk.orders.is_empty());
     }
 
     #[test]

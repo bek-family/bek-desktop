@@ -2,12 +2,12 @@
 //! person: leave, a file picked, another app opened, a link, something
 //! copied, shared, or put behind the windows.
 
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
 use apphost::{Offer, PickAsk, Picked};
 use bek_protocol::bus::{Shared, app_id};
-use bek_protocol::{Preferences, Sense};
+use bek_protocol::{Preferences, Sense, folders};
 use bek_services::aside;
 use bek_services::portal::{self, Dialog};
 use bek_surface::Content;
@@ -117,6 +117,16 @@ impl Window {
         }
     }
 
+    /// The file the app's page names so dragged out of its window: one of
+    /// those it sees.
+    pub(super) fn take_out(&mut self, name: &str) {
+        let sees = self.package.manifest.needs("files");
+        match file_in(&folders::shared(), name).filter(|_| sees) {
+            Some(file) => self.wayland.drag(self.id, Content::files(vec![file])),
+            None => log::warn!("{name} is no file the app sees"),
+        }
+    }
+
     /// The person said whether the app may use what it asked for, and that is
     /// kept: they are asked once.
     pub(super) fn allow(&mut self, sense: Sense, allowed: bool) {
@@ -175,6 +185,18 @@ impl Window {
     }
 }
 
+/// The file `name` (`Pictures/a.jpg`) of the shared folders, which are links
+/// in `root`; none for one that is not in the folder it says, by whatever way
+/// or link.
+fn file_in(root: &Path, name: &str) -> Option<PathBuf> {
+    let Some(Component::Normal(folder)) = Path::new(name).components().next() else {
+        return None;
+    };
+    let folder = root.join(folder).canonicalize().ok()?;
+    let file = root.join(name).canonicalize().ok()?;
+    (file.is_file() && file.starts_with(folder)).then_some(file)
+}
+
 /// Another Bek app opened with something for it.
 fn open_app(name: &str, argument: Option<&str>, token: Option<&str>) -> bek_services::Result<()> {
     let own = std::env::current_exe()?;
@@ -231,6 +253,26 @@ fn fetched(ask: &PickAsk, files: &[PathBuf]) -> Picked {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_file_of_the_shared_folders_is_dragged_out() {
+        let home = std::env::temp_dir().join(format!("bek-taken-{}", std::process::id()));
+        let (persons, shared) = (home.join("Rasmlar"), home.join("shared"));
+        std::fs::create_dir_all(persons.join("Yoz")).unwrap();
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::write(persons.join("Yoz/a.jpg"), b"a").unwrap();
+        std::fs::write(home.join("secret"), b"s").unwrap();
+        std::os::unix::fs::symlink(&persons, shared.join("Pictures")).unwrap();
+        std::os::unix::fs::symlink(home.join("secret"), persons.join("link")).unwrap();
+        let there = file_in(&shared, "Pictures/Yoz/a.jpg");
+        assert_eq!(there, persons.join("Yoz/a.jpg").canonicalize().ok());
+        let secret = home.join("secret").to_string_lossy().into_owned();
+        let not = ["Pictures/Yoz", "Pictures/../secret", "../secret", "Pictures/link", &secret, ""];
+        for name in not {
+            assert_eq!(file_in(&shared, name), None, "{name}");
+        }
+        std::fs::remove_dir_all(home).unwrap();
+    }
 
     #[test]
     fn what_is_picked_is_read_and_what_is_saved_is_written() {

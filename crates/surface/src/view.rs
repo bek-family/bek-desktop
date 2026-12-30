@@ -54,6 +54,9 @@ pub struct Answer {
     pub copy: Option<Content>,
     /// Taken out of the page by the button that is down.
     pub drag: Option<Content>,
+    /// A file taken out of the page so, as its element names it
+    /// (`data-file`): which file that is, the program knows.
+    pub file: Option<String>,
     /// What is on the clipboard is to be written here ([`What::Pasted`]).
     pub paste: bool,
     /// Back: Esc, or the button of the mouse.

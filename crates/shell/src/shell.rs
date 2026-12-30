@@ -352,7 +352,8 @@ impl Shell {
         let left = Duration::from_secs(u64::try_from(turn).unwrap_or(1));
         let part = Duration::from_nanos(u64::try_from(now.subsec_nanosecond()).unwrap_or(0));
         let minute = Instant::now() + left.saturating_sub(part);
-        let until = [sheets, level, self.next_ring(), Some(minute)];
+        let begun = self.state.beginning.iter().map(|it| it.until).min();
+        let until = [sheets, level, begun, self.next_ring(), Some(minute)];
         until.into_iter().flatten().chain(shown).min()
     }
 

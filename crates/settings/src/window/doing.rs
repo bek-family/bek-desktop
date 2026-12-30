@@ -4,10 +4,11 @@ use std::time::Instant;
 
 use bek_protocol::bus::{Said, ShellProxy};
 use bek_protocol::{Preferences, Theme};
+use bek_services::network::{Key, Network};
 use bek_services::portal::{self, Dialog};
 use bek_services::power::Light;
 use bek_services::shortcuts::{self, Bound, Keys};
-use bek_services::{Result, aside, cosmic, openers, sound, store, themes};
+use bek_services::{Result, ServiceError, aside, cosmic, openers, sound, store, themes};
 use bek_surface::Head;
 use bek_surface::words::{language_of, t};
 
@@ -259,15 +260,29 @@ impl Window {
         let Some(network) = self.services.network.clone() else {
             return;
         };
+        if let Asked::Join(name, key) = asked {
+            return self.join(network, name, key);
+        }
         self.aside("network-failed", move || match asked {
             Asked::Wifi(on) => network.turn_wifi(on),
-            Asked::Join(name, key) => network.join(&name, &key),
             Asked::Forget(name) => network.forget(&name),
             Asked::Look => {
                 network.look();
                 Ok(())
             }
             _ => Ok(()),
+        });
+    }
+
+    fn join(&self, network: Network, name: String, key: Key) {
+        let post = self.post.clone();
+        aside("a network", move || match network.join(&name, &key) {
+            Ok(()) => {}
+            Err(ServiceError::WrongWord) => post.put(News::Refused(name)),
+            Err(error) => {
+                log::warn!("{name} is not joined: {error}");
+                post.put(News::Said("network-failed"));
+            }
         });
     }
 }

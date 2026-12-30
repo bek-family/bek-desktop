@@ -69,6 +69,9 @@ impl Window {
         if let Some(content) = answer.drag {
             self.wayland.drag(self.id, content);
         }
+        if let Some(name) = answer.file {
+            self.take_out(&name);
+        }
         if answer.paste {
             self.wayland.paste();
         }

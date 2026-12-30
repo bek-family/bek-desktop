@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use zbus::blocking::Connection;
+use zbus::blocking::{Connection, MessageIterator};
 use zbus::zvariant::{OwnedObjectPath, Value};
 
 use crate::object::Object;
@@ -18,6 +18,15 @@ const WIFI: u32 = 2;
 const BY_NAME: u32 = 0x200;
 /// Its word for being on the network.
 const ON: u32 = 2;
+/// Its words for how a device is: one it does not touch, one on its way to a
+/// network, from the first step to the last, one on it, and one that failed.
+const NOT_ITS_OWN: u32 = 10;
+const JOINS: std::ops::RangeInclusive<u32> = 40..=90;
+const JOINED: u32 = 100;
+const FAILED: u32 = 120;
+/// Why a device failed, when the network did not take the word it was given:
+/// NetworkManager would have another, and there is nobody it could ask.
+const NO_SECRETS: u32 = 7;
 
 /// How a network is kept.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -39,6 +48,8 @@ pub struct Station {
     /// Joined before: its word is known.
     pub known: bool,
     pub joined: bool,
+    /// On the way to be joined.
+    pub joins: bool,
 }
 
 /// The networks as they are.
@@ -60,6 +71,12 @@ impl Networks {
     #[must_use]
     pub fn joined(&self) -> Option<&Station> {
         self.stations.iter().find(|station| station.joined)
+    }
+
+    /// Whether the computer is on the network `name`.
+    #[must_use]
+    pub fn is_on(&self, name: &str) -> bool {
+        self.joined().is_some_and(|station| station.name == name)
     }
 }
 
@@ -92,12 +109,15 @@ impl Network {
         Object::new(&self.bus, SERVICE, path.as_str(), &format!("{SERVICE}.{interface}"))
     }
 
-    /// The device of the air, if the computer has one.
-    fn wifi(&self) -> Option<Object> {
-        let devices: Vec<OwnedObjectPath> = self.manager.ask("GetDevices", &()).ok()?;
+    /// The computer's devices of the air, but those NetworkManager leaves to
+    /// others.
+    fn wifi(&self) -> Vec<Object> {
+        let devices: Vec<OwnedObjectPath> = self.manager.ask("GetDevices", &()).unwrap_or_default();
         let devices = devices.iter().filter_map(|path| self.object(path, "Device").ok());
-        let mut devices = devices.filter(|device| device.get("DeviceType") == Some(WIFI));
-        devices.next()
+        let own = |device: &Object| {
+            device.get("DeviceType") == Some(WIFI) && device.get("State") != Some(NOT_ITS_OWN)
+        };
+        devices.filter(own).collect()
     }
 
     /// The networks as they are now.
@@ -105,7 +125,7 @@ impl Network {
     pub fn read(&self) -> Networks {
         let wifi = self.wifi();
         let mut networks = Networks {
-            has_wifi: wifi.is_some(),
+            has_wifi: !wifi.is_empty(),
             wifi_on: self.manager.get("WirelessEnabled").unwrap_or(false),
             online: self.manager.get::<u32>("Connectivity") == Some(4),
             ..Networks::default()
@@ -124,17 +144,21 @@ impl Network {
                 _ => {}
             }
         }
-        if let Some(wifi) = wifi.and_then(|device| device.by(WIRELESS).ok()) {
-            networks.stations = self.stations(&wifi);
-        }
+        let known = self.known();
+        networks.stations =
+            merged(wifi.iter().flat_map(|device| self.stations(device, &known)).collect());
         networks
     }
 
-    /// The networks in the air, the one joined first, then the strongest.
-    fn stations(&self, wifi: &Object) -> Vec<Station> {
+    /// What `device` hears in the air; those named in `known` were joined
+    /// before.
+    fn stations(&self, device: &Object, known: &[String]) -> Vec<Station> {
+        let Ok(wifi) = device.by(WIRELESS) else {
+            return Vec::new();
+        };
         let points: Vec<OwnedObjectPath> = wifi.ask("GetAllAccessPoints", &()).unwrap_or_default();
-        let joined: Option<OwnedObjectPath> = wifi.get("ActiveAccessPoint");
-        let known = self.known();
+        let active: Option<OwnedObjectPath> = wifi.get("ActiveAccessPoint");
+        let state: u32 = device.get("State").unwrap_or_default();
         let read = |path: &OwnedObjectPath| {
             let point = self.object(path, "AccessPoint").ok()?;
             let name =
@@ -144,11 +168,21 @@ impl Network {
                 strength: point.get("Strength")?,
                 guard: guard_of(flags.map(Option::unwrap_or_default)),
                 known: known.contains(&name),
-                joined: joined.as_ref() == Some(path),
+                joined: active.as_ref() == Some(path) && state == JOINED,
+                joins: active.as_ref() == Some(path) && JOINS.contains(&state),
                 name,
             })
         };
-        merged(points.iter().filter_map(read).collect())
+        points.iter().filter_map(read).collect()
+    }
+
+    /// The device that hears the network `name` best; any, when none does.
+    fn hearing(&self, name: &str) -> Option<Object> {
+        let heard = |device: &Object| {
+            let stations = self.stations(device, &[]).into_iter();
+            stations.filter(|station| station.name == name).map(|station| station.strength).max()
+        };
+        self.wifi().into_iter().max_by_key(heard)
     }
 
     /// The names of the networks joined before.
@@ -183,31 +217,64 @@ impl Network {
 
     /// The air listened to anew: what is found is told by [`Network::watch`].
     pub fn look(&self) {
-        if let Some(wifi) = self.wifi().and_then(|device| device.by(WIRELESS).ok()) {
+        for wifi in self.wifi().iter().filter_map(|device| device.by(WIRELESS).ok()) {
             // Refused when it was only just done.
             _ = wifi.call("RequestScan", &(Setting::new(),));
         }
     }
 
-    /// The network `name` joined: as it was before, or by `key`.
+    /// The network `name` joined: as it was before, or by `key`. It takes as
+    /// long as the network does: for a thread of its own.
     ///
     /// # Errors
     ///
-    /// When there is no such network, or the person may not. A wrong word is
-    /// told of later: the network is then not joined.
+    /// When there is no such network, the person may not, its word is wrong
+    /// ([`ServiceError::WrongWord`]), or it does not answer.
     pub fn join(&self, name: &str, key: &Key) -> Result<()> {
-        let device = self.wifi().ok_or_else(|| ServiceError::Answer("no Wi-Fi".to_owned()))?;
+        let device =
+            self.hearing(name).ok_or_else(|| ServiceError::Answer("no Wi-Fi".to_owned()))?;
         let path = device.proxy.path().clone();
         let any = zbus::zvariant::ObjectPath::from_static_str_unchecked("/");
-        let kept = self.saved().into_iter().find(|(kept, _)| kept == name).map(|(_, kept)| kept);
-        if let (Some(kept), Key::None) = (&kept, key) {
-            return self.manager.call("ActivateConnection", &(kept.proxy.path(), &path, &any));
+        let kept: Vec<Object> =
+            self.saved().into_iter().filter(|(kept, _)| kept == name).map(|(_, it)| it).collect();
+        // Listened to before it is begun, for nothing of it to be missed.
+        let turns = self.turns_of(&device)?;
+        if let (Some(kept), Key::None) = (kept.first(), key) {
+            self.manager.call("ActivateConnection", &(kept.proxy.path(), &path, &any))?;
+            return settled(turns);
         }
-        if let Some(kept) = kept {
-            // Another word for it takes the place of the one before.
-            kept.call("Delete", &())?;
+        let asked = (settings(name, key), &path, &any);
+        let (new, _): (OwnedObjectPath, OwnedObjectPath) =
+            self.manager.ask("AddAndActivateConnection", &asked)?;
+        let joined = settled(turns);
+        // A word that was right takes the place of the one before; one that
+        // was not is not kept.
+        let over = match &joined {
+            Ok(()) => kept,
+            Err(_) => vec![self.object(&new, "Settings.Connection")?],
+        };
+        for old in over {
+            if let Err(error) = old.call("Delete", &()) {
+                log::warn!("what is known of {name} stays: {error}");
+            }
         }
-        self.manager.call("AddAndActivateConnection", &(settings(name, key), &path, &any))
+        joined
+    }
+
+    /// Each state `device` comes to from now on, and why.
+    fn turns_of(&self, device: &Object) -> Result<impl Iterator<Item = (u32, u32)> + use<>> {
+        let rule = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .sender(SERVICE)?
+            .path(device.proxy.path().clone())?
+            .interface(format!("{SERVICE}.Device"))?
+            .member("StateChanged")?
+            .build();
+        let signals = MessageIterator::for_match_rule(rule, &self.bus, None)?;
+        Ok(signals.flatten().filter_map(|signal| {
+            let (now, _, why) = signal.body().deserialize::<(u32, u32, u32)>().ok()?;
+            Some((now, why))
+        }))
     }
 
     /// The network `name` left, and its word forgotten.
@@ -234,8 +301,7 @@ impl Network {
             let Ok(rule) = rule else {
                 return;
             };
-            let Ok(signals) = zbus::blocking::MessageIterator::for_match_rule(rule, &bus, None)
-            else {
+            let Ok(signals) = MessageIterator::for_match_rule(rule, &bus, None) else {
                 return;
             };
             for _ in signals.flatten() {
@@ -243,6 +309,22 @@ impl Network {
             }
         });
     }
+}
+
+/// What came of joining a network, by the `turns` its device takes: it first
+/// leaves the one it is on, which says nothing of this one.
+fn settled(turns: impl IntoIterator<Item = (u32, u32)>) -> Result<()> {
+    let mut begun = false;
+    for (state, why) in turns {
+        match state {
+            JOINED => return Ok(()),
+            FAILED if why == NO_SECRETS => return Err(ServiceError::WrongWord),
+            state if JOINS.contains(&state) => begun = true,
+            _ if begun => break,
+            _ => {}
+        }
+    }
+    Err(ServiceError::Answer("the network was not joined".to_owned()))
 }
 
 /// How a station is kept, by what it says: its flags, WPA's and RSN's.
@@ -259,7 +341,7 @@ fn guard_of([flags, wpa, rsn]: [u32; 3]) -> Guard {
 /// One of each name: several stations have one network, and the strongest of
 /// them is it.
 fn merged(mut stations: Vec<Station>) -> Vec<Station> {
-    stations.sort_by_key(|station| std::cmp::Reverse((station.joined, station.strength)));
+    stations.sort_by_key(|it| std::cmp::Reverse((it.joined, it.joins, it.strength)));
     let mut kept: Vec<Station> = Vec::new();
     for station in stations {
         if kept.iter().all(|other| other.name != station.name) {
@@ -310,6 +392,18 @@ mod tests {
             vec![station("Uy", 40, false), station("Ofis", 90, false), station("Uy", 30, true)];
         let names: Vec<_> = merged(all).into_iter().map(|it| (it.name, it.strength)).collect();
         assert_eq!(names, [("Uy".to_owned(), 30), ("Ofis".to_owned(), 90)]);
+    }
+
+    #[test]
+    fn a_network_is_joined_or_its_word_was_wrong_once_the_one_before_is_left() {
+        let left = [(110, 39), (30, 39)];
+        let turns = |then: &[(u32, u32)]| settled([&left[..], then].concat());
+        assert!(turns(&[(40, 0), (50, 0), (60, 0), (50, 0), (70, 0), (100, 0)]).is_ok());
+        let wrong = turns(&[(40, 0), (50, 0), (60, 8), (120, NO_SECRETS), (30, 0)]);
+        assert!(matches!(wrong, Err(ServiceError::WrongWord)));
+        for other in [&[(40, 0), (70, 0), (120, 5)][..], &[(40, 0), (110, 39)], &[]] {
+            assert!(matches!(turns(other), Err(ServiceError::Answer(_))));
+        }
     }
 
     #[test]

@@ -49,7 +49,8 @@ impl Settings {
         }
         page.push(section([switched(t("wifi"), String::new(), networks.wifi_on, Asked::Wifi)]));
         if let Some(joining) = &self.joining {
-            page.push(asks_word(joining));
+            let refused = self.state.refused.as_ref() == Some(&joining.station);
+            page.push(asks_word(joining, refused));
         }
         if networks.wifi_on {
             let rows = networks.stations.iter().map(station).collect();
@@ -59,15 +60,32 @@ impl Settings {
     }
 
     pub fn choose(&mut self, name: String) {
-        let mut stations = self.state.networks.stations.iter();
-        let Some(station) = stations.find(|station| station.name == name && !station.joined) else {
+        let Some(station) = self.state.networks.stations.iter().find(|it| it.name == name) else {
             return;
         };
-        if station.known || station.guard == Guard::Open {
+        if station.joined || station.joins {
+            return;
+        }
+        let known = station.known && self.state.refused.as_ref() != Some(&name);
+        if known || station.guard == Guard::Open {
             return self.asked.push(Asked::Join(name, Key::None));
         }
-        let guard = station.guard;
-        self.joining = Some(Joining { station: name, guard, ..Joining::default() });
+        self.ask_word(name);
+    }
+
+    /// The network's password was not right: it is asked for again.
+    pub fn refused(&mut self, name: String) {
+        self.state.refused = Some(name.clone());
+        if self.joining.is_none() {
+            self.ask_word(name);
+        }
+    }
+
+    fn ask_word(&mut self, name: String) {
+        let station = self.state.networks.stations.iter().find(|station| station.name == name);
+        if let Some(guard) = station.map(|station| station.guard) {
+            self.joining = Some(Joining { station: name, guard, ..Joining::default() });
+        }
     }
 
     pub fn join(&mut self) {
@@ -114,6 +132,7 @@ impl Settings {
 
 fn station(station: &Station) -> Node<Msg> {
     let about = match (station.joined, station.known, station.guard) {
+        _ if station.joins => t("joins"),
         (true, _, _) => t("joined"),
         (_, true, _) => t("known"),
         (_, _, Guard::Open) => t("open-network"),
@@ -130,7 +149,9 @@ fn station(station: &Station) -> Node<Msg> {
         .into()
 }
 
-fn asks_word(joining: &Joining) -> Node<Msg> {
+/// What a network asks for before it is joined; `refused`, when what it was
+/// given last was not right.
+fn asks_word(joining: &Joining, refused: bool) -> Node<Msg> {
     let names = joining.guard == Guard::Names;
     let name = names
         .then(|| field(t("user-name"), (&joining.name, ""), FieldKind::Text, Msg::Name).focus());
@@ -140,6 +161,7 @@ fn asks_word(joining: &Joining) -> Node<Msg> {
     let join = if joining.key().is_none() { join.attr("disabled", "") } else { join };
     Node::new("x-card")
         .child(Node::new("h3").text(joining.station.clone()))
+        .child_if(refused.then(|| Node::new("p").class("wrong").text(t("wrong-word"))))
         .child_if(name)
         .child(word)
         .child(join)
@@ -164,5 +186,19 @@ mod tests {
         settings.update(Msg::Join);
         let key = Key::Names { name: "ali".into(), word: "sir".into() };
         assert_eq!(settings.asked, [Asked::Join("Ofis".into(), key)]);
+    }
+
+    #[test]
+    fn a_network_whose_password_was_not_right_asks_for_it_again() {
+        let known =
+            Station { name: "Uy".into(), guard: Guard::Word, known: true, ..Station::default() };
+        let mut settings = Settings::default();
+        settings.state.networks.stations = vec![known];
+        settings.update(Msg::Choose("Uy".into()));
+        assert_eq!(settings.asked, [Asked::Join("Uy".into(), Key::None)]);
+        settings.refused("Uy".into());
+        assert!(settings.joining.take().is_some(), "at once");
+        settings.update(Msg::Choose("Uy".into()));
+        assert!(settings.joining.is_some() && settings.asked.len() == 1, "and as it is chosen");
     }
 }

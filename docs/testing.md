@@ -20,10 +20,10 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | Bek ilovalar | Qisman sinaldi, pastdagi jadvalda |
 | 8-bo'limdagi native ilovalar | Qisman sinaldi, pastdagi jadvalda |
 | Matn clipboard va drag-and-drop bilan ikki tomonga | Sinaldi (sway, GTK 4 dasturi va `wl-clipboard` bilan) |
-| Rasm va fayl drag-and-drop | Ichkariga: sinalmadi, faylni faqat Chittak oladi, u hisob so'raydi. Tashqariga: **ishlamaydi**, ilova interfeysida bunday buyruq yo'q |
+| Rasm va fayl drag-and-drop | Ichkariga: sinalmadi, faylni faqat Chittak oladi, u hisob so'raydi. Tashqariga: sinaldi (VM), Bek Fayllardan Nautilus'ga; Rasmlar va boshqa ilovalarda hali yo'q |
 | `bek-shell` o'ldirilsa, oynalar joyida | Sinaldi (sway, VM) |
 | `bek-lock` o'ldirilsa, ekran qulf qoladi | Sinaldi (sway, VM): ekran bo'sh kulrang bo'lib turadi, qulf bir soniyadan keyin qaytadi |
-| Ikki monitor, 100/125/150 % | Sinaldi (sway): panel, launcher, qulf har monitorda, matn tiniq. `cosmic-comp` da ikki monitor sinalmadi |
+| Ikki monitor, 100/125/150 % | Sinaldi (sway): panel, launcher, qulf har monitorda, matn tiniq. `cosmic-comp` da ikkinchi monitorni ulash, uzish, panel va qulf sinaldi (VM, 100 %) |
 | 200 % | Chizish tezligi o'lchandi, oynada ko'rilmadi |
 | Tinch holatda CPU < 1 % | Sinaldi (sway, release): 15 soniyada `bek-shell` 0, `bek-lock` 0, Eslatmalar 20 ms (0,1 %), Sozlamalar 0 |
 | Scroll kadri 16 ms / 8 ms | Sinaldi (release): 4K'da 3,2 ms, 95 % kadr 4,4 ms ichida |
@@ -32,20 +32,20 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | Layout almashtirish | Sinaldi (cosmic): `Super+Space` bilan `EN → UZ`, paneldagi yozuv almashdi |
 | Interfeys uch tilda | Sinaldi (goldenlar). Portal oynalari COSMIC tarjimasida, o'zbekchasi chala |
 | `cargo xtask check`, `cargo deny check` | Toza. `bek-sdk` ning `desktop` branch'ida `cargo xtask check` ham toza |
-| `bek-os` goldenlari | Sinalmadi (QEMU'dagi goldenlar). 11 ta ilovaning rasmlari eski va yangi SDK bilan bir xil chiqdi |
+| `bek-os` goldenlari | Sinaldi (QEMU): `desktop` branch'i bilan 72 ta ekran asl SDK chizganidek. Ulashda `Viewport` ga `hover: false` qo'shiladi |
 
 ## Qismlar bo'yicha
 
 | Qism | Sinaldi | Sinalmadi |
 | --- | --- | --- |
 | `bek-run` | klaviatura, tahrir, clipboard, sichqoncha, kesh, bitta nusxa, yiqilgan va osilib qolgan ilova, "Qayta ochish", `--wake`, ekran o'quvchi (AT-SPI daraxti) | IME, Orca'ning o'zi |
-| Ovoz va kamera | musiqa (ovoz chiqdi, MPRIS bor), video, mikrofon, kamera ko'rinishi, surat, ovozli video. Kamera soxta PipeWire manbasi edi | haqiqiy veb-kamera, qo'ng'iroq (`rtc`) |
-| `bek-shell` | panel, launcher, Alt+Tab, ish stollari, kattalashtirish, bildirishnoma, markaz, tray, tezkor sozlamalar, OSD, budilnik, ulashish, skrinshot (ekran, oyna, joy). NetworkManager, BlueZ, UPower soxta xizmat edi | haqiqiy Wi-Fi va Bluetooth |
+| Ovoz va kamera | musiqa (ovoz chiqdi, MPRIS bor), video, mikrofon, kamera ko'rinishi, surat, ovozli video. Kamera soxta PipeWire manbasi edi | haqiqiy veb-kamera (VM'da `vivid` bilan sinaldi), qo'ng'iroq (`rtc`) |
+| `bek-shell` | panel, launcher, Alt+Tab, ish stollari, kattalashtirish, bildirishnoma, markaz, tray, tezkor sozlamalar, OSD, budilnik, ulashish, skrinshot (ekran, oyna, joy). NetworkManager, BlueZ, UPower soxta xizmat edi | haqiqiy Wi-Fi (VM'da `mac80211_hwsim` va haqiqiy NetworkManager bilan sinaldi: noto'g'ri va to'g'ri parol) va Bluetooth |
 | Polkit | noto'g'ri parol rad etildi | to'g'ri parol bilan `pkexec` |
 | `bek-settings` | 13 sahifa, mavzu va aksent darhol almashadi, 15 soniyada qaytish, do'kondan o'rnatish va ochish | asosiy monitor, do'kondan yangilash |
-| `bek-lock` | noto'g'ri va to'g'ri parol (VM klaviaturasi bilan ham), 1 daqiqa bo'sh turganda qulf, 20 soniyadan keyin ekran o'chishi, logind buyrug'i, uyqu signali | haqiqiy uyqu, qopqoq, video paytida qulflanmaslik |
+| `bek-lock` | noto'g'ri va to'g'ri parol (VM klaviaturasi bilan ham), 1 daqiqa bo'sh turganda qulf, 20 soniyadan keyin ekran o'chishi, logind buyrug'i, uyqu signali | uyqudan uyg'onganda ekran (VM'da uyqudan oldin qulflandi, lekin virtual karta ekranni GNOME'da ham qaytarmadi), qopqoq, video paytida qulflanmaslik |
 | Ramka va mavzu | sarlavha, tugmalar, aksent chizig'i Bek ko'rinishida (cosmic, VM) | |
-| Portal | `color-scheme` va aksent, skrinshot ruxsati, fayl tanlash oynasi, ekran ulashish oynasi va uning ko'rinishi (cosmic) | tanlangan ekranning dasturga yetib borishi |
+| Portal | `color-scheme` va aksent, skrinshot ruxsati, fayl tanlash oynasi, ekran ulashish oynasi va uning ko'rinishi (cosmic) | (tanlangan ekran Firefox'ga yetib bordi: VM, 1080p, sekundiga 30 kadr) |
 | Bek Fayllar | tashqaridan berilgan rasm, matn, qo'shiq va boshqa papkadagi fayl ochildi | |
 | Ilovalar | 11 tasi ham ochildi. Eslatmalar, Kamera, Musiqa, Rasmlar, Soat va Fayllarning asosiy ishi ko'rildi | Kalkulyator, Taqvim, Kontaktlar, Vazifalar va Chittak'ning asosiy ishi |
 
@@ -60,11 +60,14 @@ Uch holat ishlatiladi: **sinaldi** (qayerda), **sinalmadi** (nega), **ishlamaydi
 | OBS | ochildi, tray belgisi chiqdi | ekran yozish |
 | Telegram | ochildi. Tray belgisini hisobga kirmaguncha so'ramaydi | qo'ng'iroq, tray |
 | Nautilus | VM'da ochildi | Bek Fayllar bilan drag-and-drop, disk ulash |
-| Karvon Studio, JetBrains, Steam | | umuman ochilmadi: hisob, litsenziya yoki 3D karta kerak |
+| Karvon Studio | VM'da ochildi | ishlash |
+| JetBrains, Steam | | umuman ochilmadi: hisob, litsenziya yoki 3D karta kerak |
 
 ## Ma'lum kuzatuvlar
 
 - Kamerada olingan ilk videolardan ikkitasi bo'sh chiqdi (615 bayt), keyingi 20 dan ortig'i butun. Sababi aniqlanmadi. Hozir rasmsiz video saqlanmaydi va log'ga yoziladi.
+- `cosmic-comp` ikki monitorli VM'ga kirishda bir marta Mesa'ning dasturiy chizishi ichida yiqildi (SIGSEGV), keyingi 19 kirishda takrorlanmadi.
+- NVIDIA (RTX 5060, 595.112): kompozitor GNOME ichidagi oynada chizdi, Chrome'ning WebGL'i ham. To'g'ridan-to'g'ri monitorga chiqarish sinalmadi.
 - `cargo xtask nested` ning o'zi Xvfb oynasida ishga tushirildi: panel, ilovalar va alohida sozlama papkasi joyida.
 - `cargo xtask vm` ning o'zi ishga tushirilmadi: u oynali QEMU va KVM kutadi. VM sinovi alohida skript bilan qilindi.
 

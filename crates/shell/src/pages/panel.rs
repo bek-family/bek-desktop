@@ -100,14 +100,17 @@ impl Panel {
     fn program(&self, program: &OnPanel) -> Node<Msg> {
         let id = program.id.clone();
         let menu = Order::Toggle(Popup::Menu(Menu::Program(id.clone())));
-        let marks = (0..program.windows.len().min(3)).map(|_| Node::new("i"));
+        let begins = program.begins.then(|| Node::new("i").class("begins"));
+        let marks = (0..program.windows.len().min(3)).map(|_| Node::new("i")).chain(begins);
         let calls = self.desk.state.notices.iter().filter(|it| it.notice.entry == program.id);
         let count = calls.count();
         Node::new("x-program")
             .key(id.clone())
             .class_if("active", program.is_active())
+            .class_if("begins", program.begins)
             .attr("role", "button")
             .attr("aria-label", program.title.clone())
+            .attr("aria-busy", program.begins.to_string())
             .child(self.desk.art.picture(&program.icon, ICON, "widgets"))
             .child(Node::new("x-marks").children(marks))
             .child_if((count > 0).then(|| Node::new("x-badge").text(count.to_string())))

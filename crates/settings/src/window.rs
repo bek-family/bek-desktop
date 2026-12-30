@@ -58,6 +58,8 @@ enum News {
     Settled(String),
     Preferences,
     Said(&'static str),
+    /// The network's password was not right.
+    Refused(String),
 }
 
 #[derive(Clone)]
@@ -264,6 +266,9 @@ impl Window {
                 self.say("displays-failed");
             }
             What::Key(key) if self.page.app().pressing.is_some() => self.keys_pressed(key),
+            What::Key(key) if is_enter(key) && self.page.app().joining.is_some() => {
+                self.page.send(crate::settings::Msg::Join);
+            }
             what => self.done_to_page(what),
         }
     }
@@ -321,6 +326,12 @@ impl Window {
             }
             News::Preferences => self.look_again(),
             News::Said(key) => self.say(key),
+            News::Refused(name) => {
+                self.page.change(|settings| settings.refused(name));
+                if self.page.app().page != Page::Network {
+                    self.say("wrong-word");
+                }
+            }
             News::Settled(name) => {
                 self.page.change(|settings| settings.state.busy.retain(|own| *own != name));
                 self.read_programs();
@@ -330,7 +341,11 @@ impl Window {
                 let state = &mut settings.state;
                 match news {
                     News::Sound(sound) => state.sound = sound,
-                    News::Networks(networks) => state.networks = networks,
+                    News::Networks(networks) => {
+                        // It has another password now, and that is right.
+                        state.refused.take_if(|name| networks.is_on(name));
+                        state.networks = networks;
+                    }
                     News::Bluetooth(bluetooth) => state.bluetooth = bluetooth,
                     News::Power(battery, profile) => {
                         (state.battery, state.profile) = (battery, profile);
@@ -404,6 +419,11 @@ impl Window {
         }
         self.wayland.set_typing(caret.map(|it| it.0), caret.is_some_and(|it| it.1));
     }
+}
+
+fn is_enter(key: &bek_surface::Key) -> bool {
+    use bek_surface::Keysym;
+    matches!(key.symbol, Keysym::Return | Keysym::KP_Enter)
 }
 
 /// Something read now, and again each time `watch` says it changed.

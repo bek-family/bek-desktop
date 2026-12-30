@@ -43,6 +43,14 @@ pub struct InTray {
     pub icon: String,
 }
 
+/// A program begun, whose window is not there yet.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Beginning {
+    pub id: String,
+    /// Until when it is waited for: it may have no window at all.
+    pub until: Instant,
+}
+
 /// The state of the desktop.
 #[derive(Clone, Debug, Default)]
 pub struct State {
@@ -52,6 +60,7 @@ pub struct State {
     pub programs: Rc<Vec<Program>>,
     /// The windows open, the one used last first.
     pub windows: Vec<Toplevel>,
+    pub beginning: Vec<Beginning>,
     pub workspaces: Vec<Workspace>,
     /// The keyboard's layouts as they are called, and which of them types.
     pub layouts: Vec<String>,
@@ -62,6 +71,8 @@ pub struct State {
     pub light: Option<u32>,
     pub sound: Sound,
     pub networks: Networks,
+    /// The network whose password was last not right.
+    pub refused: Option<String>,
     pub bluetooth: Bluetooth,
     pub playing: Option<Playing>,
     pub tray: Vec<InTray>,
@@ -78,6 +89,8 @@ pub struct OnPanel {
     pub title: String,
     pub icon: String,
     pub windows: Vec<Toplevel>,
+    /// Begun, its window not there yet.
+    pub begins: bool,
 }
 
 impl OnPanel {
@@ -91,20 +104,49 @@ impl State {
     /// The program's title and its icon, of a window that says it is `app`'s.
     #[must_use]
     pub fn program_of(&self, app: &str) -> OnPanel {
-        let (windows, id) = (Vec::new(), app.to_owned());
+        let id = app.to_owned();
         match of_window(&self.programs, app) {
             Some(program) => OnPanel {
                 id: program.id.clone(),
                 title: program.title.clone(),
                 icon: program.icon.clone(),
-                windows,
+                ..OnPanel::default()
             },
-            None => OnPanel { title: id.clone(), icon: id.clone(), id, windows },
+            None => OnPanel { title: id.clone(), icon: id.clone(), id, ..OnPanel::default() },
         }
     }
 
+    #[must_use]
+    pub fn begins(&self, id: &str) -> bool {
+        self.beginning.iter().any(|it| it.id == id)
+    }
+
+    /// The program `id` is begun, and its window waited for `until` then. One
+    /// that has a window shows by that.
+    pub fn begin(&mut self, id: &str, until: Instant) {
+        let known = self.programs.iter().any(|program| program.id == id);
+        if known && !self.begins(id) && !self.has_window(id) {
+            self.beginning.push(Beginning { id: id.to_owned(), until });
+        }
+    }
+
+    fn has_window(&self, id: &str) -> bool {
+        self.windows.iter().any(|window| self.program_of(&window.app).id == id)
+    }
+
+    /// The programs whose window came, or was waited for long enough, are no
+    /// more on their way: whether there were any.
+    pub fn let_begun_go(&mut self, now: Instant) -> bool {
+        let waited = std::mem::take(&mut self.beginning);
+        let count = waited.len();
+        let still = |it: &Beginning| it.until > now && !self.has_window(&it.id);
+        self.beginning = waited.into_iter().filter(still).collect();
+        self.beginning.len() != count
+    }
+
     /// The programs on the panel: those kept there in the person's order,
-    /// then those open, in the order they were opened.
+    /// then those open, in the order they were opened, and those on their
+    /// way.
     #[must_use]
     pub fn on_panel(&self) -> Vec<OnPanel> {
         let kept = self.preferences.pinned.iter();
@@ -119,6 +161,13 @@ impl State {
                 all.len() - 1
             });
             all[at].windows.push(window.clone());
+        }
+        for begun in &self.beginning {
+            let at = all.iter().position(|it| it.id == begun.id).unwrap_or_else(|| {
+                all.push(self.program_of(&begun.id));
+                all.len() - 1
+            });
+            all[at].begins = true;
         }
         all
     }
@@ -198,6 +247,26 @@ mod tests {
         let told: Vec<_> = panel.iter().map(|it| (&*it.id, it.windows.len())).collect();
         assert_eq!(told, [("files", 0), ("notes", 1), ("code", 2)]);
         assert!(panel[2].is_active() && !panel[1].is_active());
+    }
+
+    #[test]
+    fn a_program_begun_is_on_the_panel_until_its_window_is_and_begun_once() {
+        let now = Instant::now();
+        let later = now + std::time::Duration::from_secs(9);
+        let programs = Rc::new(["firefox_firefox", "notes"].map(program).to_vec());
+        let mut state = State { programs, ..State::default() };
+        for id in ["firefox_firefox", "firefox_firefox", "no-program"] {
+            state.begin(id, later);
+        }
+        assert!(state.begins("firefox_firefox") && state.beginning.len() == 1);
+        let panel = state.on_panel();
+        assert!(panel.len() == 1 && panel[0].begins && panel[0].windows.is_empty());
+        state.windows = vec![window("1", "firefox", true)];
+        assert!(state.let_begun_go(now) && !state.on_panel()[0].begins);
+        state.begin("firefox_firefox", later);
+        assert!(!state.begins("firefox_firefox"), "it has a window");
+        state.begin("notes", later);
+        assert!(!state.let_begun_go(now) && state.let_begun_go(later), "waited for long enough");
     }
 
     #[test]

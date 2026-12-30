@@ -43,6 +43,11 @@ x-marks {
 }
 x-marks > i { display: block; width: 5px; height: 3px; border-radius: 2px; background: var(--bek-on-card-muted); }
 x-program.active x-marks > i { background: var(--bek-accent); }
+/* Begun, its window not there yet. */
+x-program.begins { background: var(--bek-hairline); }
+x-marks > i.begins { width: 18px; background: var(--bek-accent); }
+x-program.begins > img, x-program.begins > x-tile { animation: begins 1200ms ease-in-out infinite; }
+@keyframes begins { 0% { opacity: 1; } 50% { opacity: 0.35; } 100% { opacity: 1; } }
 x-tile.none { background: var(--bek-recess); color: var(--bek-on-card-muted); border-radius: 28%; }
 
 /* What opens over the windows: a card at the surface's foot, or in its
@@ -161,6 +166,7 @@ x-playing x-text b { font-size: 14px; }
 x-group { display: block; }
 x-joining { display: flex; flex-direction: column; gap: 4px; }
 x-joining > b { padding-bottom: 8px; font-size: 16px; }
+x-joining > .wrong { margin: 0 0 8px; }
 button[disabled] { opacity: 0.5; }
 
 /* The notifications, as they come and as they are kept. */
@@ -214,7 +220,7 @@ x-level b { min-width: 28px; font-size: 14px; text-align: right; }
 .asks > p { margin: 0; font-size: 14px; font-weight: 500; color: var(--bek-on-card-muted); }
 .asks > code { font-size: 34px; font-weight: 700; letter-spacing: 4px; }
 .asks > x-field { align-self: stretch; margin: 6px 0 0; text-align: left; }
-.asks .wrong { color: var(--bek-danger); font-size: 13px; font-weight: 600; }
+.asks .wrong, x-joining > .wrong { color: var(--bek-danger); font-size: 13px; font-weight: 600; }
 .asks > .answers { align-self: stretch; margin-top: 6px; }
 .answers button { flex: 1; }
 p.what {

@@ -76,6 +76,21 @@ fn a_click_is_a_tap_where_it_is_at_any_scale() {
 }
 
 #[test]
+fn a_file_is_opened_by_a_click_and_taken_out_by_the_button_moved() {
+    let mut window = Window::new(1.0);
+    let go = window.document.element_by_id("go").unwrap();
+    window.document.set_attribute(go, "data-file", "Pictures/a.jpg").unwrap();
+    window.click((20.0, 60.0));
+    assert_eq!(window.document.take_events().len(), 1, "a click still");
+    window.does(&What::Press { button: Button::Left, at: (20.0, 60.0) });
+    assert_eq!(window.does(&What::Pointer { at: (22.0, 60.0) }).file, None, "not far enough");
+    let taken = window.does(&What::Pointer { at: (60.0, 60.0) });
+    assert_eq!(taken.file.as_deref(), Some("Pictures/a.jpg"));
+    assert_eq!(window.does(&What::Pointer { at: (90.0, 60.0) }).file, None, "once");
+    assert!(window.document.take_events().is_empty(), "and no click");
+}
+
+#[test]
 fn what_is_written_in_a_field_is_edited_copied_and_brought_back() {
     let mut window = Window::new(1.0);
     window.click((20.0, 20.0));

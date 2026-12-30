@@ -254,6 +254,7 @@ impl Shell {
         if let Some((sheet, _)) = self.on.level.take_if(|(_, until)| *until <= now) {
             self.wayland.close(sheet.id);
         }
+        self.untold |= self.state.let_begun_go(now);
         let mut late = Vec::new();
         for kept in &mut self.state.notices {
             if matches!(kept.shows, Shows::Until(until) if until <= now) {

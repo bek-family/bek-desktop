@@ -1,10 +1,11 @@
 //! What the person asked for on the shell's pages, done.
 
 use std::ffi::OsString;
+use std::time::{Duration, Instant};
 
 use bek_services::notifying::Gone;
 use bek_services::power::Light;
-use bek_services::{network, programs, sound};
+use bek_services::{ServiceError, aside, network, programs, sound};
 use bek_surface::Toplevel;
 
 use super::acts::run_aside;
@@ -15,6 +16,9 @@ use crate::order::{Menu, Order, Popup, ShareTo};
 use crate::pages::toasts::OWN;
 use crate::shots;
 
+/// How long a program begun is waited for: the slowest, a browser out of a
+/// snap the first time, takes about ten seconds.
+const OPENS_WITHIN: Duration = Duration::from_secs(20);
 /// What Bek apps' names on the bus and `.desktop` files begin with.
 const BEK: &str = "dev.bek.";
 
@@ -45,10 +49,8 @@ impl Shell {
             }
             Order::Settings(page) => {
                 self.close();
-                self.leave_for(Waiting::Run(
-                    "dev.bek.settings".to_owned(),
-                    vec!["bek-settings".into(), page.into()],
-                ));
+                let words = vec!["bek-settings".into(), page.into()];
+                self.open_program("dev.bek.settings".to_owned(), words);
             }
             order => self.done_to_services(order),
         }
@@ -128,11 +130,27 @@ impl Shell {
             }
         };
         match order {
-            Order::Wifi(_) | Order::LookForNetworks | Order::Join(..) | Order::ForgetNetwork(_) => {
+            Order::Join(name, key) => self.join(name, key),
+            Order::Wifi(_) | Order::LookForNetworks | Order::ForgetNetwork(_) => {
                 ask(asked_of_network, order);
             }
             order => self.done_to_devices(order),
         }
+    }
+
+    fn join(&self, name: String, key: network::Key) {
+        let Some(network) = self.services.network.clone() else {
+            return;
+        };
+        let post = self.post.clone();
+        aside("a network", move || match network.join(&name, &key) {
+            Ok(()) => {}
+            Err(ServiceError::WrongWord) => post.put(News::Refused(name)),
+            Err(error) => {
+                log::warn!("{name} is not joined: {error}");
+                post.put(News::Failed("network-failed"));
+            }
+        });
     }
 
     fn done_to_devices(&self, order: Order) {
@@ -188,6 +206,8 @@ impl Shell {
             Some(Waiting::Run(id, words)) => {
                 if let Err(error) = programs::run(&id, &words, Some(token)) {
                     log::error!("{id} does not open: {error}");
+                    self.state.beginning.retain(|it| it.id != id);
+                    self.untold = true;
                     self.failed("open-failed");
                 }
             }
@@ -205,9 +225,20 @@ impl Shell {
         let program = self.state.programs.iter().find(|program| program.id == id);
         let words =
             program.map(|program| programs::command(program, exec.unwrap_or(&program.exec), &[]));
-        if let Some(words) = words {
-            self.leave_for(Waiting::Run(id.to_owned(), words));
+        // Clicked again while it opens, it is still the one window; one of its
+        // actions is asked for by itself.
+        let begins = exec.is_none() && self.state.begins(id);
+        if let Some(words) = words.filter(|_| !begins) {
+            self.open_program(id.to_owned(), words);
         }
+    }
+
+    /// The program `id` run by `words`, and shown on the panel to be on its
+    /// way.
+    fn open_program(&mut self, id: String, words: Vec<OsString>) {
+        self.state.begin(&id, Instant::now() + OPENS_WITHIN);
+        self.untold = true;
+        self.leave_for(Waiting::Run(id, words));
     }
 
     /// A program of the panel clicked: begun when it is not open; its window
@@ -253,14 +284,13 @@ impl Shell {
             (Some(file), None) if notice.entry == OWN => Some(vec!["xdg-open".into(), file.into()]),
             _ => None,
         };
-        let waiting = match words {
+        match words {
             Some(words) => {
                 self.put_away(id, Gone::Dismissed);
-                Waiting::Run(notice.entry, words)
+                self.open_program(notice.entry, words);
             }
-            None => Waiting::Press(id, action.to_owned()),
-        };
-        self.leave_for(waiting);
+            None => self.leave_for(Waiting::Press(id, action.to_owned())),
+        }
     }
 
     fn share(&mut self, to: ShareTo) {
@@ -310,7 +340,6 @@ fn asked_of_network(network: &network::Network, order: Order) -> bek_services::R
             network.look();
             Ok(())
         }
-        Order::Join(name, key) => network.join(&name, &key),
         Order::ForgetNetwork(name) => network.forget(&name),
         _ => Ok(()),
     }

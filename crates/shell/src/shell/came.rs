@@ -78,10 +78,15 @@ impl Shell {
         };
         let bluez = Bluez::new(system);
         news::follow_system(&network, &bluez, &power, &self.post);
-        let post = self.post.clone();
-        if let Err(error) = bluez.answer_with(move |question| post.put(News::Question(question))) {
-            log::info!("no Bluetooth: {error}");
-        }
+        let (own, post) = (bluez.clone(), self.post.clone());
+        // Where there is no Bluetooth, the bus looks for its service for long
+        // before it says so.
+        aside("a Bluetooth agent", move || {
+            let ask = move |question| post.put(News::Question(question));
+            if let Err(error) = own.answer_with(ask) {
+                log::info!("no Bluetooth: {error}");
+            }
+        });
         let post = self.post.clone();
         let locale = self.state.preferences.locale().replace('-', "_");
         if let Err(error) = leave::begin(system, &locale, move |news| post.put(News::Leave(news))) {
@@ -97,7 +102,11 @@ impl Shell {
         match news {
             News::Programs(programs) => self.state.programs = programs.into(),
             News::Sound(sound) => self.state.sound = sound,
-            News::Networks(networks) => self.state.networks = networks,
+            News::Networks(networks) => {
+                // It has another password now, and that is right.
+                self.state.refused.take_if(|name| networks.is_on(name));
+                self.state.networks = networks;
+            }
             News::Bluetooth(bluetooth) => self.state.bluetooth = bluetooth,
             News::Battery(battery, profile) => {
                 self.battery_low(battery);
@@ -137,6 +146,10 @@ impl Shell {
                 }
             }
             News::Failed(why) => self.failed(why),
+            News::Refused(name) => {
+                (self.state.refused, self.untold) = (Some(name), true);
+                self.failed("wrong-word");
+            }
             News::Shot(path) => {
                 let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let opens = path.to_string_lossy().into_owned();
@@ -224,6 +237,7 @@ impl Shell {
         };
         windows.sort_by_key(place);
         (self.state.windows, self.untold) = (windows, true);
+        self.state.let_begun_go(Instant::now());
     }
 
     fn fill_tray(&mut self, items: Vec<Item>) {

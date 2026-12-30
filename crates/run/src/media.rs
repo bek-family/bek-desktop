@@ -11,6 +11,7 @@ mod frames;
 mod making;
 mod microphone;
 mod player;
+mod sights;
 mod song;
 
 use std::time::Instant;

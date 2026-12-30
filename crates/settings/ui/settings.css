@@ -59,6 +59,7 @@ x-monitor {
 x-monitor b { font-size: 20px; } x-monitor small { font-size: 12px; color: var(--bek-on-card-muted); }
 x-monitor.on { border-color: var(--bek-accent); background: var(--bek-tint); }
 .apply { display: flex; flex-direction: row; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+x-card > .wrong { margin: 0 0 8px; color: var(--bek-danger); font-size: 13px; font-weight: 600; }
 x-dialog > x-card { max-width: 420px; }
 x-dialog > x-card.finds { display: flex; flex-direction: column; height: 460px; }
 .finds > x-scroll { display: block; flex: 1; min-height: 0; overflow-y: auto; }

@@ -77,13 +77,16 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 - Ikkinchi `bek-shell` ishga tushsa, darhol tugaydi, ikkita panel chiqmaydi.
 - Parol alohida, darhol tugaydigan jarayonda tekshiriladi. Qulf jarayoni o'ldirilsa, ekran qulflangan qoladi va qulf qayta ochiladi.
 - Bek'dan chiqish `systemctl --user stop bek-session.target` orqali.
+- Bluetooth agenti alohida oqimda ro'yxatdan o'tadi: Bluetooth'i yo'q kompyuterda D-Bus xizmatni 25 soniya kutadi, panel esa shuni kutib turmasligi kerak.
+- Bosilgan dastur oynasi chiqquncha (ko'pi bilan 20 soniya) panelda "ochilyapti" bo'lib turadi va qayta bosilsa, ikkinchi marta ochilmaydi.
+- Wi-Fi tarmog'iga ulanish oxirigacha kuzatiladi: parol noto'g'ri bo'lsa, u saqlanmaydi va qayta so'raladi.
 
 ## Ilovalar
 
 - **Fayllar:** ilova faqat umumiy papkalarni (Rasmlar, Videolar, Musiqa, Hujjatlar, Yuklamalar) ko'radi. Boshqa joydagi fayl ochilsa, nusxasi beriladi.
 - **MimeType:** faqat Bek Fayllar ro'yxatdan o'tgan. Rasmlar, Musiqa va Eslatmalar ochiladigan faylni argument sifatida qabul qilmaydi, ularni ro'yxatga qo'yish ishlamaydigan "Bilan ochish" bandini berar edi.
-- **Drag-and-drop:** matn ikki tomonga ishlaydi. Tashqaridan tashlangan faylni ilova manifestida `takes = ["files"]` bo'lsagina oladi, hozir bunday ilova faqat Chittak. Ilovadan tashqariga fayl sudrash yo'q, chunki `bek:phone` interfeysida bunday buyruq yo'q.
-- **Kamera:** kompyuterda bitta kamera "orqa" kamera hisoblanadi. Videoning ovozi telefondagidek kamera ruxsati bilan yoziladi, mikrofon alohida rad etilgan bo'lsa yozilmaydi.
+- **Drag-and-drop:** matn ikki tomonga ishlaydi. Tashqaridan tashlangan faylni ilova manifestida `takes = ["files"]` bo'lsagina oladi, hozir bunday ilova faqat Chittak. Ilovadan tashqariga fayl sudrash uchun `bek:phone` ga buyruq qo'shilmadi: ilova sahifasida qatorni `data-file="Documents/a.txt"` deb belgilaydi, `bek-run` faqat umumiy papkalardagi faylni, faqat nusxa sifatida beradi. Hozir buni Fayllar qiladi.
+- **Kamera:** kompyuterda bitta kamera "orqa" kamera hisoblanadi. Undan sekundiga kamida 24 kadr beradigan eng katta o'lcham so'raladi, ko'pi bilan Full HD: o'ziga qo'yilsa, u ro'yxatidagi birinchisini, ko'pincha eng kichigini beradi. Videoning ovozi telefondagidek kamera ruxsati bilan yoziladi, mikrofon alohida rad etilgan bo'lsa yozilmaydi.
 - **Budilnik:** uxlayotgan kompyuterni uyg'otmaydi.
 - **Maxfiy ekran** (skrinshotdan yashirish) taklif qilinmaydi, kompozitorda bunday imkoniyat yo'q.
 - **Do'kon:** `https://bek-family.github.io/store`, har bir paket imzosi ochiq kalit bilan tekshiriladi.

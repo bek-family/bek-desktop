@@ -13,7 +13,8 @@ use jiff::Zoned;
 
 use super::Leave;
 use super::filming::Filming;
-use super::frames::{Frame, Last, cut, sink};
+use super::frames::{Frame, Last, cut, middle, sink};
+use super::sights;
 
 /// The longest side of a view on the page: more is only drawn smaller.
 const VIEW: u32 = 1280;
@@ -210,9 +211,8 @@ impl Camera {
             film.going.see(&picture);
         }
         let view = self.shaped(&frame, VIEW);
-        if let Some(whole) = self.shaped(&frame, WHOLE) {
-            app.set_photo_size((whole.width, whole.height));
-        }
+        let size = (frame.width, frame.height);
+        app.set_photo_size(middle(size, self.sight.shape, self.sight.zoom));
         self.look(app, &frame);
         self.seen = Some(frame);
         view.is_some_and(|view| app.put_camera_frame(view.width, view.height, view.rgba))
@@ -243,15 +243,14 @@ impl Camera {
 
 impl On {
     fn new(waker: &Waker) -> Option<Self> {
-        let source = device()?.create_element(None).ok()?;
+        let device = device()?;
+        let source = device.create_element(None).ok()?;
         let (pipeline, last) = (gst::Pipeline::new(), Last::default());
         let element = |name: &str| gst::ElementFactory::make(name).build().ok();
         // Most webcams give their large pictures as JPEGs only.
         let (decode, convert) = (element("decodebin3")?, element("videoconvert")?);
-        // Asked for no more than "anything", PipeWire finds no camera to give.
-        let kinds = ["video/x-raw", "image/jpeg"].map(gst::Structure::new_empty);
         let pictures = element("capsfilter")?;
-        pictures.set_property("caps", gst::Caps::from_iter(kinds));
+        pictures.set_property("caps", sights::asked_of(&device));
         let sink = sink(&last, waker.clone());
         let sink = sink.upcast_ref::<gst::Element>();
         pipeline.add_many([&source, &pictures, &decode, &convert, sink]).ok()?;

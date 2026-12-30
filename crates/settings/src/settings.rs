@@ -32,6 +32,8 @@ pub struct State {
     pub sound: Sound,
     pub light: Option<u32>,
     pub networks: Networks,
+    /// The network whose password was last not right.
+    pub refused: Option<String>,
     pub bluetooth: Bluetooth,
     pub battery: Option<Battery>,
     pub profile: Option<String>,

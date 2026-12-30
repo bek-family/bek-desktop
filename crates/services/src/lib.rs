@@ -36,6 +36,9 @@ pub enum ServiceError {
     Io(#[from] std::io::Error),
     #[error("it answered what is not understood: {0}")]
     Answer(String),
+    /// A network's, as it was joined.
+    #[error("its password is not right")]
+    WrongWord,
 }
 
 pub type Result<T> = std::result::Result<T, ServiceError>;

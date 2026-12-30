@@ -1,12 +1,12 @@
 //! The pointer and fingers on a page: the left button is a finger's tap, held
 //! and moved it is a finger that moves, on a field it selects; the right one
 //! is a finger held long. What is selected is taken elsewhere by the button
-//! put down on it and moved.
+//! put down on it and moved, and so is a file, by an element that names it.
 
 use std::time::{Duration, Instant};
 
 use page::desktop::hover;
-use page::dom::{Element, Node};
+use page::dom::{Document, Element, Node, NodeId};
 
 use super::{Answer, PageView, Parts};
 use crate::{Button, Content, What};
@@ -30,6 +30,9 @@ enum Does {
     Selects,
     /// Down on what is selected: moved, it is dragged out of the page.
     Carries,
+    /// Down on a file: moved, it is dragged out of the page; lifted, it is a
+    /// click.
+    Takes,
     /// A finger that moves.
     Moves,
     /// Held long, or taken: its lift does nothing.
@@ -117,6 +120,8 @@ impl PageView {
         } else if !touch && field.is_some_and(writes) {
             self.editor.press((document, self.viewport, fonts), at, (count, false), now);
             Does::Selects
+        } else if !touch && file_of(document, under).is_some() {
+            Does::Takes
         } else {
             Does::Waits
         };
@@ -134,25 +139,29 @@ impl PageView {
             self.dirty |= changed;
             return Answer { pointer: Some(pointer), ..Answer::default() };
         }
-        let carried = self.carried(parts, at);
-        if carried.is_none() {
-            self.dragged(parts, at, now);
+        if matches!(self.down.does, Does::Carries | Does::Takes) {
+            return self.carried(parts, at);
         }
-        Answer { drag: carried, ..Answer::default() }
+        self.dragged(parts, at, now);
+        Answer::default()
     }
 
-    /// What was selected, once the button put down on it moved away: the
-    /// compositor has the button from here on, and tells nothing of its
-    /// release.
-    fn carried(&mut self, parts: &mut Parts<'_>, at: (f32, f32)) -> Option<Content> {
+    /// What was selected, or a file, once the button put down on it moved
+    /// away: the compositor has the button from here on, and tells nothing of
+    /// its release.
+    fn carried(&mut self, parts: &mut Parts<'_>, at: (f32, f32)) -> Answer {
         let from = self.down.from;
-        let far = (at.0 - from.0).hypot(at.1 - from.1) > self.still();
-        if self.down.does != Does::Carries || !far {
-            return None;
+        if (at.0 - from.0).hypot(at.1 - from.1) <= self.still() {
+            return Answer::default();
         }
-        self.down.does = Does::Nothing;
-        parts.document.pressed = None;
-        self.editor.selected_text(parts.document).map(Content::text)
+        let Parts { document, fonts, .. } = parts;
+        (document.pressed, self.dirty) = (None, true);
+        if std::mem::take(&mut self.down.does) == Does::Takes {
+            let under = page::element_at(document, self.viewport, fonts, from);
+            return Answer { file: file_of(document, under), ..Answer::default() };
+        }
+        let drag = self.editor.selected_text(document).map(Content::text);
+        Answer { drag, ..Answer::default() }
     }
 
     /// What is down moved to `at`.
@@ -160,7 +169,7 @@ impl PageView {
         let Parts { document, fonts, .. } = parts;
         let mut from = self.down.at;
         match self.down.does {
-            Does::Nothing | Does::Done | Does::Carries => return,
+            Does::Nothing | Does::Done | Does::Carries | Does::Takes => return,
             Does::Selects => {
                 self.dirty |= self.editor.drag((document, self.viewport, fonts), at, now);
                 return;
@@ -190,7 +199,7 @@ impl PageView {
         self.dirty = true;
         match std::mem::take(&mut self.down.does) {
             Does::Nothing | Does::Done => {}
-            Does::Waits | Does::Selects => {
+            Does::Waits | Does::Selects | Does::Takes => {
                 page::tap(document, self.viewport, fonts, self.down.from);
                 self.editor.follow(document, now);
             }
@@ -269,4 +278,12 @@ impl PageView {
             self.down.fingers = [None; 2];
         }
     }
+}
+
+/// The file the element at `under` is, or is in, by the name its page has for
+/// it.
+fn file_of(document: &Document, under: Option<NodeId>) -> Option<String> {
+    let above = std::iter::successors(under, |id| document.parent(*id));
+    let mut elements = above.filter_map(|id| document.node(id)?.element());
+    elements.find_map(|element| element.attr("data-file")).map(str::to_owned)
 }

@@ -5,6 +5,15 @@ notifications, settings and lock around every program, and Bek's own apps,
 the phone's, as windows of their own. GNOME, and its settings, stay as they
 are.
 
+![The desktop: windows, and the dock under them](docs/screenshots/desktop.jpg)
+
+| | |
+| --- | --- |
+| ![The launcher](docs/screenshots/launcher.jpg) The launcher, by `Super` | ![What was copied](docs/screenshots/clipboard.jpg) What was copied, by `Super+V` |
+| ![The dark theme](docs/screenshots/dark.jpg) The dark theme | ![The shortcuts](docs/screenshots/shortcuts.jpg) Ubuntu's shortcuts, and the person's own |
+
+![The lock](docs/screenshots/lock.jpg)
+
 | Program | What it is |
 | --- | --- |
 | `bek-run` | One Bek app (a `.wasm` of `bek:phone`) in one Wayland window |
@@ -16,8 +25,11 @@ are.
 
 ## Install and remove
 
+Download the package from the [latest release](https://github.com/bek-family/bek-desktop/releases/latest),
+then:
+
 ```sh
-sudo apt install ./bek-desktop_0.2.0_amd64.deb
+sudo apt install ./bek-desktop_*_amd64.deb
 ```
 
 Log out, choose **Bek** at the login's cogwheel, and log in.

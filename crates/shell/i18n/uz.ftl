@@ -2,6 +2,7 @@ launcher = Dasturlar
 workspace = { $name }-ish stoli
 workspaces = Ish stollari
 layout = Klaviatura tili
+gigabytes = { $used } / { $all } GB
 notifications = Bildirishnomalar
 no-notifications = Bildirishnoma yoʻq
 clear = Tozalash

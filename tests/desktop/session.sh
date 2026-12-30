@@ -22,7 +22,7 @@ printf '[Icon Theme]\nName=Hicolor\nDirectories=256x256/apps\n[256x256/apps]\nSi
 	> "$BEK_WORK/share/icons/hicolor/index.theme"
 cat > "$HOME/.config/bek-desktop/preferences.json" <<J
 {"language": "uz-UZ", "motion": false, "wallpaper": "$BEK_ROOT/tests/desktop/ground.png",
- "pinned": ["dev.bek.files", "dev.bek.notes"]}
+ "pinned": ["dev.bek.files", "dev.bek.notes"], "meters": false}
 J
 cat > "$HOME/sway.conf" <<C
 output HEADLESS-1 resolution ${BEK_SIZE:-1280x800} scale 1

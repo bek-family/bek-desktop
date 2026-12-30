@@ -2,6 +2,7 @@ launcher = Программы
 workspace = Рабочий стол { $name }
 workspaces = Рабочие столы
 layout = Раскладка клавиатуры
+gigabytes = { $used } / { $all } ГБ
 notifications = Уведомления
 no-notifications = Уведомлений нет
 clear = Очистить

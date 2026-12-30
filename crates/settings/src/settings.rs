@@ -1,9 +1,12 @@
 //! The settings' page: the parts beside it, and the one chosen.
 
+use std::collections::HashMap;
+
 use bek_protocol::Preferences;
 use bek_sdk::ui::{App, Node, icon, search, snackbar};
 use bek_services::bluetooth::Bluetooth;
 use bek_services::cosmic::{Keyboard, Pointing};
+use bek_services::installed::Installed;
 use bek_services::network::Networks;
 use bek_services::power::Battery;
 use bek_services::programs::Program;
@@ -17,6 +20,7 @@ use crate::asked::Asked;
 use crate::layouts::Known;
 use crate::pages::Page;
 use crate::pages::displays::asks_seen;
+use crate::pages::installed::Leaving;
 use crate::pages::network::Joining;
 use crate::pages::shortcuts::{asks_command, asks_keys};
 
@@ -40,6 +44,10 @@ pub struct State {
     pub shortcuts: Bound,
     pub programs: Vec<Program>,
     pub layouts: Vec<Known>,
+    /// What the person installed themselves; none until it was looked for.
+    /// And their icons, by their keys, as the page has them.
+    pub installed: Option<Vec<Installed>>,
+    pub pictures: HashMap<String, u32>,
     /// The store's apps; none until it has answered, and why it did not.
     pub offers: Option<Vec<Offer>>,
     pub store_failed: bool,
@@ -70,6 +78,8 @@ pub struct Settings {
     pub said: Option<String>,
     /// The store's app to be taken away, asked about first.
     pub removing: Option<String>,
+    /// And a program that is not the store's.
+    pub leaving: Option<Leaving>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -86,6 +96,7 @@ pub enum Msg {
     Join,
     Find(Option<String>),
     Remove(Option<String>),
+    Leave(Option<String>),
     Command(Option<String>),
     CommandDone,
 }
@@ -128,7 +139,7 @@ impl App for Settings {
                 self.asked.push(Asked::Press(name));
             }
             Msg::Ask(asked) => {
-                (self.removing, self.finding) = (None, None);
+                (self.removing, self.finding, self.leaving) = (None, None, None);
                 self.asked.push(asked);
             }
             Msg::Monitor(monitor) => self.monitor = monitor,
@@ -148,6 +159,7 @@ impl App for Settings {
             Msg::Join => self.join(),
             Msg::Find(words) => self.finding = words,
             Msg::Remove(name) => self.removing = name,
+            Msg::Leave(key) => self.leave(key),
             Msg::Command(command) => self.command = command,
             Msg::CommandDone => self.command_done(),
         }
@@ -162,6 +174,8 @@ impl App for Settings {
             Some(Msg::Find(None))
         } else if self.removing.is_some() {
             Some(Msg::Remove(None))
+        } else if self.leaving.is_some() {
+            Some(Msg::Leave(None))
         } else {
             None
         }
@@ -176,12 +190,20 @@ impl Settings {
     pub fn go(&mut self, page: Page) {
         self.page = page;
         (self.joining, self.finding, self.removing, self.draft) = (None, None, None, None);
-        self.command = None;
+        (self.command, self.leaving) = (None, None);
         match page {
             Page::Network => self.asked.push(Asked::Look),
+            Page::Installed => self.asked.push(Asked::Installed),
             Page::Store if self.state.offers.is_none() => self.asked.push(Asked::Store),
             _ => {}
         }
+    }
+
+    /// The program of that key asked about, and what would go with it looked
+    /// for.
+    fn leave(&mut self, key: Option<String>) {
+        self.asked.extend(key.clone().map(Asked::Weigh));
+        self.leaving = key.map(|key| Leaving { key, with: None });
     }
 
     fn shown(&self) -> Vec<Node<Msg>> {
@@ -198,6 +220,7 @@ impl Settings {
             Page::Notifications => self.notifications(),
             Page::Programs => self.programs(),
             Page::Language => self.language(),
+            Page::Installed => self.installed(),
             Page::Store => self.store(),
         }
     }
@@ -215,6 +238,9 @@ impl Settings {
         }
         if let Some(name) = &self.removing {
             return Some(self.asks_removal(name));
+        }
+        if let Some(leaving) = &self.leaving {
+            return self.asks_leaving(leaving);
         }
         self.finding.as_ref().map(|words| self.finds_layout(words))
     }

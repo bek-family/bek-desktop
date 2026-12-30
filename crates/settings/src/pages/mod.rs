@@ -1,6 +1,7 @@
 //! The settings' pages, each a part of the desktop.
 
 pub mod displays;
+pub mod installed;
 pub mod keyboard;
 pub mod language;
 pub mod look;
@@ -33,11 +34,13 @@ pub enum Page {
     Notifications,
     Programs,
     Language,
+    /// What the person installed themselves.
+    Installed,
     Store,
 }
 
 impl Page {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Look,
         Self::Displays,
         Self::Keyboard,
@@ -50,6 +53,7 @@ impl Page {
         Self::Notifications,
         Self::Programs,
         Self::Language,
+        Self::Installed,
         Self::Store,
     ];
 
@@ -69,6 +73,7 @@ impl Page {
             Self::Notifications => "notifications",
             Self::Programs => "programs",
             Self::Language => "language",
+            Self::Installed => "installed",
             Self::Store => "store",
         }
     }
@@ -93,6 +98,7 @@ impl Page {
             Self::Notifications => "notifications",
             Self::Programs => "apps",
             Self::Language => "language",
+            Self::Installed => "widgets",
             Self::Store => "storefront",
         }
     }

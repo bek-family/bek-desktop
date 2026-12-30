@@ -68,7 +68,11 @@ impl Settings {
         let hides =
             row("dock-hides", Some("dock-hides-about"), own.hides, |dock, on| dock.hides = on);
         let trash = row("dock-trash", None, own.trash, |dock, on| dock.trash = on);
-        let mut page = group(t("panel"), vec![hides, here, trash, seconds]);
+        let meters = self.state.preferences.meters;
+        let meters = switched(t("meters"), t("meters-about"), meters, |on| {
+            Asked::Prefer(Preference::Meters(on))
+        });
+        let mut page = group(t("panel"), vec![hides, here, trash, meters, seconds]);
         page.insert(1, Node::new("x-card").children([kind, icon]));
         page
     }

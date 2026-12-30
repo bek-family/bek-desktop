@@ -23,6 +23,7 @@ use bek_services::bluetooth::Bluez;
 use bek_services::cosmic::Keyboard;
 use bek_services::gnome;
 use bek_services::leave::Request;
+use bek_services::load::{self, Watching};
 use bek_services::network::Network;
 use bek_services::notifying::Notifying;
 use bek_services::power::{Light, Power};
@@ -131,6 +132,8 @@ struct Services {
     buttons: Option<OwnedFd>,
     tray: Option<Tray>,
     notifying: Option<Notifying>,
+    /// How busy the computer is, while the panel says it.
+    load: Option<Watching>,
 }
 
 /// The shell.
@@ -251,6 +254,7 @@ impl Shell {
         self.take_gnome();
         self.begin_clips();
         self.dress();
+        self.watch_load();
         news::read_programs(self.state.language, &self.post);
         self.lay();
         Ok(())
@@ -267,6 +271,16 @@ impl Shell {
         }
         if gnome::take_layouts() {
             self.state.layouts = Keyboard::read().called();
+        }
+    }
+
+    /// How busy the computer is read while the panel says it, and not else.
+    fn watch_load(&mut self) {
+        if !self.state.has_meters() {
+            (self.services.load, self.state.load) = (None, None);
+        } else if self.services.load.is_none() {
+            let post = self.post.clone();
+            self.services.load = Some(load::watch(move |load| post.put(News::Load(load))));
         }
     }
 

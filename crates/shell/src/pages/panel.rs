@@ -3,6 +3,7 @@
 //! programs have a dock of their own, it is along the top, without them.
 
 use bek_sdk::ui::{App, Node, icon};
+use bek_services::load::Room;
 use bek_services::network::Networks;
 use bek_services::power::Battery;
 use bek_services::sound::{Device, Side};
@@ -85,6 +86,12 @@ fn part(class: &str, name: String, popup: Popup) -> Node<Msg> {
         .on_tap(Msg::Order(Order::Toggle(popup)))
 }
 
+/// Something of the computer, by the name it has in every language, and how
+/// much of it is used.
+fn meter(name: &str, used: String) -> Node<Msg> {
+    Node::new("x-meter").child(Node::new("small").text(name)).child(Node::new("b").text(used))
+}
+
 impl Panel {
     fn start(&self) -> Node<Msg> {
         // A monitor's own alone, where each has its own.
@@ -101,9 +108,33 @@ impl Panel {
                 .on_tap(Msg::Order(Order::GoTo(space.id.clone())))
         };
         let launcher = part("launch", t("launcher"), Popup::Launcher).child(icon("apps"));
-        Node::new("x-side").child_if((!self.top).then_some(launcher)).child_if(
-            (spaces.len() > 1).then(|| Node::new("x-spaces").children(spaces.iter().map(space))),
-        )
+        let spaces =
+            (spaces.len() > 1).then(|| Node::new("x-spaces").children(spaces.iter().map(space)));
+        Node::new("x-side")
+            .child_if((!self.top).then_some(launcher))
+            .child_if(spaces)
+            .child_if(self.busy())
+    }
+
+    /// How busy the processor and the graphics card are, in the middle of the
+    /// room beside the clock.
+    fn busy(&self) -> Option<Node<Msg>> {
+        let load = self.desk.state.load.filter(|_| self.top)?;
+        let percent = |name, percent: u8| meter(name, format!("{percent}%")).class("percent");
+        let graphics = load.graphics.map(|busy| percent("GPU", busy));
+        Some(Node::new("x-meters").child(percent("CPU", load.processor)).child_if(graphics))
+    }
+
+    /// How much of the memory and of the swap is used, on its other side.
+    fn rooms(&self) -> Option<Node<Msg>> {
+        let load = self.desk.state.load.filter(|_| self.top)?;
+        let room = |name, room: Room| {
+            let (used, all) = room.gigabytes();
+            let words = [("used", used.into()), ("all", all.into())];
+            meter(name, t_with("gigabytes", &words))
+        };
+        let swap = load.swap.map(|swap| room("Swap", swap));
+        Some(Node::new("x-meters").child(room("RAM", load.memory)).child_if(swap))
     }
 
     fn programs(&self) -> Vec<Node<Msg>> {
@@ -133,7 +164,12 @@ impl Panel {
                 .text(layout.to_uppercase())
                 .on_tap(Msg::Order(Order::Act(bek_protocol::bus::Act::NextLayout)))
         });
-        Node::new("x-side").class("end").children(tray).child_if(layout).child(self.status())
+        Node::new("x-side")
+            .class("end")
+            .child_if(self.rooms())
+            .children(tray)
+            .child_if(layout)
+            .child(self.status())
     }
 
     /// The time, and the day where there is room for it; it opens the

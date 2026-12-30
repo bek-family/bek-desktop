@@ -115,6 +115,8 @@ impl Shell {
                 self.battery_low(battery);
                 (self.state.battery, self.state.profile) = (battery, profile);
             }
+            // One may be on its way still as it is turned off.
+            News::Load(load) => self.state.load = self.services.load.is_some().then_some(load),
             News::Playing(playing) => self.state.playing = playing,
             News::Tray(items) => self.fill_tray(items),
             News::Drawn(named, drawn) => self.gallery.came(named, drawn),
@@ -214,6 +216,7 @@ impl Shell {
         if was.dock() != now.dock() {
             self.lay_again();
         }
+        self.watch_load();
         if !now.clips {
             self.done_to_clips(&Order::ClearClips);
         }

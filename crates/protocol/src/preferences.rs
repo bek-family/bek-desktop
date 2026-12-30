@@ -153,6 +153,8 @@ pub struct Preferences {
     /// Minutes nobody is there before the computer sleeps; 0 for never.
     pub sleep_after_minutes: u32,
     pub clock_seconds: bool,
+    /// How busy the computer is, on the panel along the top.
+    pub meters: bool,
     /// What each Bek app is let do.
     pub allowed: BTreeMap<String, Allowed>,
 }
@@ -175,6 +177,7 @@ impl Default for Preferences {
             lock: Lock::default(),
             sleep_after_minutes: 0,
             clock_seconds: false,
+            meters: true,
             allowed: BTreeMap::new(),
         }
     }

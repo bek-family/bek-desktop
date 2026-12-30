@@ -7,6 +7,7 @@ use std::time::Duration;
 use bek_protocol::bus::{Act, Alarm, Said, Shared};
 use bek_services::bluetooth::{Bluetooth, Bluez, Question};
 use bek_services::icons::Drawn;
+use bek_services::load::Load;
 use bek_services::network::{Network, Networks};
 use bek_services::players::{self, Playing};
 use bek_services::power::{Battery, Power};
@@ -41,6 +42,7 @@ pub enum News {
     Bluetooth(Bluetooth),
     Question(Question),
     Battery(Option<Battery>, Option<String>),
+    Load(Load),
     Playing(Option<Playing>),
     Tray(Vec<Item>),
     TrayMenu(Vec<Choice>),

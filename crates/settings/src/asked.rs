@@ -21,6 +21,7 @@ pub enum Preference {
     Corner(Corner),
     Quiet(bool),
     Seconds(bool),
+    Meters(bool),
     Dock(Dock),
     Clips(bool),
     LockAfter(u32),
@@ -63,6 +64,11 @@ pub enum Asked {
     DropCommand(Keys),
     /// Which program opens a kind of files: the kind's name, the program.
     Opener(&'static str, String),
+    /// What the person installed looked for; what would go with one of it, by
+    /// its key; and it taken away.
+    Installed,
+    Weigh(String),
+    Uninstall(String),
     Store,
     Install(String),
     Remove(String),

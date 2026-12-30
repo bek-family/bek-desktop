@@ -2,6 +2,7 @@ launcher = Programs
 workspace = Workspace { $name }
 workspaces = Workspaces
 layout = Keyboard layout
+gigabytes = { $used } / { $all } GB
 notifications = Notifications
 no-notifications = No notifications
 clear = Clear

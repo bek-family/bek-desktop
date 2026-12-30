@@ -15,6 +15,16 @@ x-panel.top { padding: 0 6px; border-top: 0; background: var(--glass); }
 .top x-part.clock span { font-weight: 600; }
 x-side { display: flex; flex: 1; flex-direction: row; align-items: center; gap: 4px; min-width: 0; }
 x-side.end { justify-content: flex-end; }
+/* How busy the computer is, in the middle of what room is left. A value keeps
+   its place as it grows. */
+x-meters {
+  display: flex; flex: 1; flex-direction: row; justify-content: center; gap: 24px; min-width: 0;
+  overflow: hidden; font-size: 13px; white-space: nowrap;
+}
+x-meter { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+x-meter small { font-size: 12px; font-weight: 600; color: var(--bek-on-card-muted); }
+x-meter b { font-weight: 600; font-variant-numeric: tabular-nums; }
+x-meter.percent b { min-width: 26px; }
 x-part {
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
   height: 40px; min-width: 40px; padding: 0 10px; box-sizing: border-box; border-radius: 13px;

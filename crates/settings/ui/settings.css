@@ -74,3 +74,9 @@ x-lineup {
 x-lineup:hover { background: var(--bek-recess); }
 button[disabled] { opacity: 0.5; }
 x-end small { font-size: 13px; font-weight: 600; color: var(--bek-on-card-muted); }
+/* A program without an icon, and one that has it. */
+x-tile.none {
+  display: flex; align-items: center; justify-content: center; border-radius: 28%;
+  background: var(--bek-recess); color: var(--bek-on-card-muted);
+}
+x-section img { display: block; object-fit: contain; }

@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use bek_protocol::{Panel, Preferences};
 use bek_services::bluetooth::Bluetooth;
+use bek_services::load::Load;
 use bek_services::network::Networks;
 use bek_services::notifying::Notice;
 use bek_services::players::Playing;
@@ -69,6 +70,8 @@ pub struct State {
     pub layout: usize,
     pub battery: Option<Battery>,
     pub profile: Option<String>,
+    /// How busy the computer is; none where the panel does not say it.
+    pub load: Option<Load>,
     /// The screen's brightness, in percent.
     pub light: Option<u32>,
     pub sound: Sound,
@@ -153,6 +156,13 @@ impl State {
     #[must_use]
     pub fn has_dock(&self) -> bool {
         self.preferences.dock().panel == Panel::Dock
+    }
+
+    /// Whether the panel says how busy the computer is: only the one along the
+    /// top has room for it.
+    #[must_use]
+    pub fn has_meters(&self) -> bool {
+        self.has_dock() && self.preferences.meters
     }
 
     /// The class of a page that opens in a corner of the screen: which.

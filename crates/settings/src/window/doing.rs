@@ -4,16 +4,20 @@ use std::time::Instant;
 
 use bek_protocol::bus::{Said, ShellProxy};
 use bek_protocol::{Preferences, Theme};
+use bek_services::icons::{Drawn, Icons};
+use bek_services::installed::{self, Installed};
 use bek_services::network::{Key, Network};
 use bek_services::portal::{self, Dialog};
 use bek_services::power::Light;
 use bek_services::shortcuts::{self, Bound, Keys};
-use bek_services::{Result, ServiceError, aside, cosmic, openers, sound, store, themes};
+use bek_services::{Result, ServiceError, aside, cosmic, openers, programs, sound, store, themes};
 use bek_surface::Head;
 use bek_surface::words::{language_of, t};
+use render::Bitmap;
 
 use super::{News, TRIES, Window};
 use crate::asked::{Asked, Preference};
+use crate::pages::installed::ICON;
 
 impl Window {
     /// `ask` done on a thread of its own; `failed` said, when it is not.
@@ -63,6 +67,9 @@ impl Window {
                 self.written(kinds.map_or(Ok(()), |(_, kinds)| openers::choose(kinds, &program)));
                 self.page.change(|_| ());
             }
+            Asked::Installed => self.look_for_installed(),
+            Asked::Weigh(key) => self.weigh(key),
+            Asked::Uninstall(key) => self.uninstall(key),
             Asked::Store | Asked::Install(_) | Asked::Remove(_) => self.done_in_store(asked),
             asked => self.done_to_services(asked),
         }
@@ -97,6 +104,7 @@ impl Window {
             Preference::Corner(corner) => own.corner = corner,
             Preference::Quiet(on) => own.quiet = on,
             Preference::Seconds(on) => own.clock_seconds = on,
+            Preference::Meters(on) => own.meters = on,
             Preference::Dock(dock) => own.dock = Some(dock),
             Preference::Clips(on) => own.clips = on,
             Preference::LockAfter(minutes) => own.lock.after_minutes = minutes,
@@ -186,6 +194,69 @@ impl Window {
     fn keep_shortcuts(&mut self, custom: Bound) {
         self.written(shortcuts::keep(&custom));
         self.page.change(|settings| settings.state.shortcuts = custom);
+    }
+
+    /// What the person installed looked for, with its icons.
+    fn look_for_installed(&self) {
+        let post = self.post.clone();
+        let language = language_of(&self.page.app().state.preferences.locale());
+        let side = (ICON as f32 * self.wayland.scale(self.id)).ceil() as u32;
+        aside("installed", move || {
+            let all = installed::all(&programs::all(language));
+            let mut icons = Icons::new();
+            let icon = |it: &Installed| Some((it.key(), icons.get(&it.icon, side)?.clone()));
+            let drawn = all.iter().filter_map(icon).collect();
+            post.put(News::Installed(all, drawn));
+        });
+    }
+
+    pub(super) fn show_installed(&mut self, all: Vec<Installed>, icons: Vec<(String, Drawn)>) {
+        for (key, Drawn { width, height, rgba }) in icons {
+            let Some(bitmap) = Bitmap::from_premultiplied(width, height, rgba) else {
+                continue;
+            };
+            // Looked for again, it is there already.
+            if let Some(number) = self.page.app().state.pictures.get(&key).copied() {
+                self.page.pictures.replace(number, bitmap);
+            } else {
+                let number = self.page.pictures.insert(bitmap);
+                self.page.change(|settings| settings.state.pictures.insert(key, number));
+            }
+        }
+        self.page.change(|settings| settings.state.installed = Some(all));
+    }
+
+    fn installed_of(&self, key: &str) -> Option<Installed> {
+        let all = self.page.app().state.installed.iter().flatten();
+        all.into_iter().find(|installed| installed.key() == key).cloned()
+    }
+
+    fn weigh(&self, key: String) {
+        if let Some(installed) = self.installed_of(&key) {
+            let post = self.post.clone();
+            aside("what goes with it", move || {
+                post.put(News::GoesWith(key, installed::goes_with(&installed)));
+            });
+        }
+    }
+
+    fn uninstall(&mut self, key: String) {
+        let Some(installed) = self.installed_of(&key) else {
+            return;
+        };
+        self.page.change(|settings| settings.state.busy.push(key.clone()));
+        let (post, session) = (self.post.clone(), self.services.session.clone());
+        aside("a removal", move || {
+            if let Err(error) = installed::remove(&installed) {
+                log::error!("{key}: {error}");
+                post.put(News::Said("remove-failed"));
+            }
+            if let Some(shell) = session.and_then(|session| ShellProxy::new(&session).ok()) {
+                // Without a shell there is no list of programs to renew.
+                _ = shell.say_changed(Said::Apps.name());
+            }
+            post.put(News::Uninstalled(key));
+        });
     }
 
     fn done_in_store(&mut self, asked: Asked) {

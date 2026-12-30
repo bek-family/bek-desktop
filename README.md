@@ -18,7 +18,7 @@ are.
 | --- | --- |
 | `bek-run` | One Bek app (a `.wasm` of `bek:phone`) in one Wayland window |
 | `bek-shell` | The dock and the panel, launcher, Alt+Tab, notifications, what was copied, tray, quick settings, password questions, alarms, sharing, screenshots |
-| `bek-settings` | Displays, keyboard, look, sound, networks, power, shortcuts, default programs, the store |
+| `bek-settings` | Displays, keyboard, look, sound, networks, power, shortcuts, default programs, what the person installed, the store |
 | `bek-lock` | The lock, a process of its own, and what locks when nobody is there |
 | `cosmic-comp` | The compositor: System76's, with two small patches (GPL-3.0) |
 | `xdg-desktop-portal-cosmic` | The portal: System76's, under a name of its own on the bus (GPL-3.0) |

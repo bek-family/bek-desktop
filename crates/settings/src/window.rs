@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 use bek_protocol::Preferences;
 use bek_services::bluetooth::{Bluetooth, Bluez};
 use bek_services::cosmic::{Keyboard, Pointing};
+use bek_services::icons::Drawn;
+use bek_services::installed::Installed;
 use bek_services::network::{Network, Networks};
 use bek_services::power::{Battery, Light, Power};
 use bek_services::programs::{self, Program};
@@ -53,6 +55,12 @@ enum News {
     Power(Option<Battery>, Option<String>),
     Programs(Vec<Program>),
     Layouts(Vec<Known>),
+    /// What the person installed, and the icon of each, by its key.
+    Installed(Vec<Installed>, Vec<(String, Drawn)>),
+    /// The packages that would go with the one of that key.
+    GoesWith(String, Vec<String>),
+    /// It was taken away, or was not.
+    Uninstalled(String),
     Offers(Option<Vec<Offer>>),
     /// The app's install or removal is over.
     Settled(String),
@@ -343,28 +351,13 @@ impl Window {
                 self.read_programs();
                 self.does(crate::asked::Asked::Store);
             }
-            news => self.page.change(|settings| {
-                let state = &mut settings.state;
-                match news {
-                    News::Sound(sound) => state.sound = sound,
-                    News::Networks(networks) => {
-                        // It has another password now, and that is right.
-                        state.refused.take_if(|name| networks.is_on(name));
-                        state.networks = networks;
-                    }
-                    News::Bluetooth(bluetooth) => state.bluetooth = bluetooth,
-                    News::Power(battery, profile) => {
-                        (state.battery, state.profile) = (battery, profile);
-                    }
-                    News::Programs(programs) => state.programs = programs,
-                    News::Layouts(layouts) => state.layouts = layouts,
-                    News::Offers(offers) => {
-                        state.store_failed = offers.is_none();
-                        state.offers = offers.or(state.offers.take());
-                    }
-                    _ => {}
-                }
-            }),
+            News::Installed(installed, icons) => self.show_installed(installed, icons),
+            News::Uninstalled(key) => {
+                self.page.change(|settings| settings.state.busy.retain(|own| *own != key));
+                self.read_programs();
+                self.does(crate::asked::Asked::Installed);
+            }
+            news => self.page.change(|settings| told(settings, news)),
         }
     }
 
@@ -454,6 +447,36 @@ fn follow<T: 'static>(
             while told.try_recv().is_ok() {}
         }
     });
+}
+
+/// What a service said of the computer put on the page.
+fn told(settings: &mut Settings, news: News) {
+    let state = &mut settings.state;
+    match news {
+        News::Sound(sound) => state.sound = sound,
+        News::Networks(networks) => {
+            // It has another password now, and that is right.
+            state.refused.take_if(|name| networks.is_on(name));
+            state.networks = networks;
+        }
+        News::Bluetooth(bluetooth) => state.bluetooth = bluetooth,
+        News::Power(battery, profile) => {
+            (state.battery, state.profile) = (battery, profile);
+        }
+        News::Programs(programs) => state.programs = programs,
+        News::Layouts(layouts) => state.layouts = layouts,
+        News::GoesWith(key, names) => {
+            let asked = settings.leaving.as_mut().filter(|it| it.key == key);
+            if let Some(leaving) = asked {
+                leaving.with = Some(names);
+            }
+        }
+        News::Offers(offers) => {
+            state.store_failed = offers.is_none();
+            state.offers = offers.or(state.offers.take());
+        }
+        _ => {}
+    }
 }
 
 /// Told as another program changes the preferences.

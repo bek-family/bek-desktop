@@ -94,6 +94,19 @@ Talab 60 Hz da 16 ms, 120 Hz da 8 ms. Scroll ikkalasiga ham sig'adi, chunki faqa
 - Nusxalagan dastur yopilsa, clipboard bo'shab qolmaydi: qobiq oxirgi narsani qayta beradi, GNOME'dagidek.
 - Tanlangan narsa darhol joylanadi: `Ctrl+V`, terminalda `Ctrl+Shift+V` bosiladi. Terminal ekani `.desktop` faylidagi `TerminalEmulator` toifasidan bilinadi, VS Code ichidagi terminal bunga kirmaydi.
 
+## O'zi o'rnatgan dasturlar
+
+- **Nima kiradi:** Ubuntu bilan kelmagan hamma narsa (`services/src/installed.rs`). `.deb` uchun belgi ikkita: paket Ubuntu omborlarining birortasida yo'q va qo'lda o'rnatilgan. Kutubxonalar shu bilan ro'yxatga tushmaydi. Snap'dan tizim bilan kelganlari, Flatpak'dan runtime'lar chiqmaydi. Uy papkasidagi `.desktop` fayllar ham kiradi, chunki ularni hech bir paket menejeri ko'rsatmaydi.
+- **O'chirish** har birining o'z vositasi bilan: `apt-get remove`, `snap remove` (`pkexec` orqali, parolni qobiq so'raydi), `flatpak uninstall`. Birga o'chadigan paketlar oldindan aytiladi. `purge` qilinmaydi, sozlamalar qoladi.
+- **Uy papkasidagi dastur** o'chirilmaydi, chiqindi qutisiga o'tadi. Uning papkasi faqat aniq o'ziniki bo'lsa va boshqa dastur undan foydalanmasa qo'shiladi.
+
+## Paneldagi o'lchagichlar
+
+- CPU, GPU, RAM va Swap'ning o'zgarganini hech narsa xabar qilmaydi, shuning uchun ular har 2 soniyada o'qiladi. "Taymer bilan so'ramaymiz" qoidasidan yagona istisno shu. Panel faqat ko'rinadigan son o'zgarganda qayta chiziladi, o'lchagich o'chirilsa oqim ham to'xtaydi.
+- **GPU:** AMD `gpu_busy_percent` faylidan, NVIDIA bir marta ishga tushib turadigan `nvidia-smi --loop` dan o'qiladi. NVML kutubxonasi `unsafe` talab qiladi. Intel bu sonni oddiy foydalanuvchiga bermaydi, u yerda GPU ko'rinmaydi.
+- Faqat monitor ulangan karta so'raladi: noutbukning uxlab yotgan ikkinchi kartasini so'rash uni uyg'otadi.
+- RAM'da "band" deb `MemAvailable` dan tashqarisi olinadi: fayl keshi dastur so'raganda darhol bo'shaydi.
+
 ## Harakat
 
 - **Chastota:** kompozitor monitorning "afzal" rejimini oladi, 240 Hz monitorda bu ko'pincha 60 Hz bo'ladi. Qobiq monitorlar to'plamini birinchi ko'rganda shu o'lchamdagi eng tez rejimni qo'yadi va buni eslab qoladi, keyin foydalanuvchi tanlagani o'zgarmaydi.
